@@ -199,6 +199,9 @@
     .btn-act-next:hover { background:#dbeafe; }
     .btn-act-del  { background:#fff5f5; color:#dc2626; border-color:#fecaca; }
     .btn-act-del:hover  { background:#fee2e2; }
+    .btn-act-restore { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+    .btn-act-restore:hover:not(:disabled) { background:#fef3c7; }
+    .btn-act:disabled { opacity:.55; cursor:not-allowed; }
 
     /* ── 类型标签 ── */
     .cert-tag {
@@ -510,7 +513,7 @@
 
 <header>
   <div class="h-left">
-    <div class="h-logo">通跃检测 <span style="font-size:0.6rem;opacity:0.6;">v2.1</span></div>
+    <div class="h-logo">通跃检测 <span style="font-size:0.6rem;opacity:0.6;">v2.2</span></div>
     <div class="h-title" id="h-tab-title">认证订单追踪系统</div>
   </div>
   <div class="h-right">
@@ -2741,6 +2744,7 @@ function renderDoneFiltered() {
           + '<td style="color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escHtml(r.note || '') + '">' + (r.note || '—') + '</td>'
           + '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">'
           + '<button class="btn-act btn-act-next" onclick="editDoneRow(\'cert\',\'' + r.id + '\')">编辑</button>'
+          + '<button class="btn-act btn-act-restore" id="done-restore-cert-' + r.id + '" onclick="returnDeliveredCertOrder(\'' + r.id + '\')">退回待交付</button>'
           + '<button class="btn-act btn-act-del" onclick="voidDoneOrder(\'cert\',\'' + r.id + '\',\'' + (r.no || '') + '\')">作废</button>'
           + '</div></td>'
           + '</tr>';
@@ -2798,6 +2802,69 @@ function cancelDoneEdit() {
   doneEditingSysKey = null;
   doneEditingId = null;
   renderDoneFiltered();
+}
+
+var doneReturningRecordId = null;
+
+async function returnDeliveredCertOrder(recordId) {
+  var sys = SYSTEMS.cert;
+  var record = (sys.records || []).find(function(item) { return item.id === recordId; });
+  var deliveredStatuses = ['已交付', '已完成'];
+  var returnStatus = '证书申请中';
+
+  if (!record || deliveredStatuses.indexOf(record.status) === -1) {
+    alert('该订单状态已变化，请刷新后重试。');
+    await loadData('cert');
+    renderDoneFiltered();
+    return;
+  }
+  if (doneReturningRecordId) return;
+  if (!confirm('确认将认证订单 ' + (record.no || '') + ' 退回“认证订单交付”？\n\n退回后状态将改为“' + returnStatus + '”，可继续编辑和交付。')) return;
+
+  var button = document.getElementById('done-restore-cert-' + recordId);
+  var updateSubmitted = false;
+  doneReturningRecordId = recordId;
+  if (button) {
+    button.disabled = true;
+    button.textContent = '退回中…';
+  }
+
+  try {
+    // 写入前重新读取远端状态，避免覆盖其他用户刚刚做的修改。
+    var latestItems = await fetchAllRecords(sys.apiUrl);
+    var latest = latestItems.find(function(item) { return item.record_id === recordId; });
+    var latestStatus = latest && latest.fields ? fv(latest.fields[sys.F.status]) : '';
+    if (!latest || deliveredStatuses.indexOf(latestStatus) === -1) {
+      throw new Error('订单的最新状态已不是“已交付”，本次未修改数据。');
+    }
+
+    await updateRecord(sys.apiUrl, recordId, { [sys.F.status]: returnStatus });
+    updateSubmitted = true;
+    await loadData('cert');
+
+    var verified = (sys.records || []).find(function(item) { return item.id === recordId; });
+    if (!verified || verified.status !== returnStatus) {
+      throw new Error('状态保存后未能通过远程数据校验。');
+    }
+
+    doneEditingSysKey = null;
+    doneEditingId = null;
+    renderDoneFiltered();
+    syncDependentPanels();
+    alert('订单 ' + (verified.no || '') + ' 已退回“认证订单交付”，当前状态为“' + returnStatus + '”。');
+  } catch (err) {
+    if (updateSubmitted) {
+      alert('退回请求已提交，但未能确认最终状态。请点击“刷新数据”后核对，不要重复操作。\n\n' + err.message);
+    } else {
+      alert('退回失败，数据未修改：' + err.message);
+    }
+  } finally {
+    doneReturningRecordId = null;
+    if (button && document.body.contains(button)) {
+      button.disabled = false;
+      button.textContent = '退回待交付';
+    }
+  }
 }
 
 async function saveDoneEdit(sysKey, recordId) {
