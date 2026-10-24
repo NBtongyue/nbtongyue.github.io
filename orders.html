@@ -450,12 +450,49 @@
     .fin-pay-detail .fin-pay-remain { font-weight: 600; color: #dc2626; }
     .fin-pay-detail .fin-pay-done { font-weight: 600; color: #16a34a; }
     .fin-card-invoice {
-      padding: 0.3rem 0;
-      font-size: 0.72rem;
-      color: #888;
+      padding: 0.35rem 0 0.15rem;
       border-bottom: 1px solid #f0f4f8;
     }
-    .fin-card-invoice strong { color: #555; }
+    .fin-invoice-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #555;
+      margin-bottom: 0.3rem;
+    }
+    .fin-invoice-grid { display:grid; gap:0.3rem; }
+    .fin-invoice-row {
+      display:grid;
+      grid-template-columns: 3.2rem minmax(0,1fr) auto;
+      align-items:center;
+      gap:0.4rem;
+      font-size:0.7rem;
+      color:#777;
+    }
+    .fin-invoice-name { font-weight:600; color:#555; }
+    .fin-invoice-values { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fin-invoice-values strong { color:#333; }
+    .fin-invoice-pct {
+      min-width:3.4rem;
+      text-align:right;
+      font-weight:700;
+      color:#1b3a6b;
+    }
+    .fin-invoice-pct.complete { color:#15803d; }
+    .fin-invoice-pct.over { color:#dc2626; }
+    .fin-invoice-pct.na { color:#999; font-weight:500; }
+    .fin-invoice-bar {
+      grid-column:2 / 4;
+      height:4px;
+      margin-top:-0.25rem;
+      background:#e8eef8;
+      border-radius:2px;
+      overflow:hidden;
+    }
+    .fin-invoice-bar-fill { height:100%; border-radius:2px; }
+    .fin-invoice-bar-fill.none { width:0; background:#cbd5e1; }
+    .fin-invoice-bar-fill.partial { background:#f59e0b; }
+    .fin-invoice-bar-fill.complete { background:#16a34a; }
+    .fin-invoice-bar-fill.over { background:#dc2626; }
     .fin-card-actions {
       padding: 0.35rem 0.7rem;
       display: flex;
@@ -513,7 +550,7 @@
 
 <header>
   <div class="h-left">
-    <div class="h-logo">通跃检测 <span style="font-size:0.6rem;opacity:0.6;">v2.2</span></div>
+    <div class="h-logo">通跃检测 <span style="font-size:0.6rem;opacity:0.6;">v2.3</span></div>
     <div class="h-title" id="h-tab-title">认证订单追踪系统</div>
   </div>
   <div class="h-right">
@@ -570,7 +607,7 @@ const SYSTEMS = {
       start:'提交日期', end:'预计完成日期', status:'当前状态', note:'备注',
       clientPay1:'客户首付款', clientPay2:'客户二次付款', clientPay3:'客户尾款',
       labPay1:'实验室首付款', labPay2:'实验室二次付款', labPay3:'实验室尾款',
-      clientInvoice:'客户发票额', labInvoice:'实验室发票',
+      clientInvoice:'客户发票额', labInvoice:'实验室发票', infoFeeInvoice:'信息费发票额',
       infoFeeExpense:'信息费支出',
     },
     clientLabel:  '客户名称',
@@ -858,6 +895,7 @@ async function loadData(sysKey) {
         labPay3: fnv(f[sys.F.labPay3]),
         clientInvoice: fnv(f[sys.F.clientInvoice]),
         labInvoice:    fnv(f[sys.F.labInvoice]),
+        infoFeeInvoice: fnv(f[sys.F.infoFeeInvoice]),
         infoFeeExpense: fnv(f[sys.F.infoFeeExpense]),
       };
     });
@@ -1876,9 +1914,10 @@ function buildFinancePanel() {
           <div class="mfg"><label>已支出（元）</label><input id="fin-em-info-expense" type="number" min="0" step="0.01"></div>
         </div>
         <div class="mfg" style="margin-top:0.8rem;"><label style="font-weight:700;color:#1b3a6b;">🧾 发票</label></div>
-        <div class="form-row">
+        <div class="form-row-3">
           <div class="mfg"><label>客户发票额</label><input id="fin-em-cli-inv" type="number" min="0" step="0.01"></div>
           <div class="mfg"><label>实验室发票</label><input id="fin-em-lab-inv" type="number" min="0" step="0.01"></div>
+          <div class="mfg"><label>信息费发票额</label><input id="fin-em-info-inv" type="number" min="0" step="0.01"></div>
         </div>
         <div class="modal-btns">
           <button class="btn-cancel" onclick="closeFinanceEditModal()">取消</button>
@@ -1917,6 +1956,44 @@ function calcPayStatus(total, payments) {
     return { paid: 0, remaining: remaining, status: '未付款', cls: 's-未付款' };
   }
   return { paid: 0, remaining: 0, status: '—', cls: '' };
+}
+
+function calcInvoiceProgress(invoiceAmount, targetAmount) {
+  var amount = Math.max(0, Number(invoiceAmount) || 0);
+  var target = Math.max(0, Number(targetAmount) || 0);
+  if (target <= 0) {
+    return {
+      amount: amount, target: target, pct: null,
+      width: amount > 0 ? 100 : 0,
+      label: amount > 0 ? '待核对' : '无需开票',
+      cls: amount > 0 ? 'over' : 'none'
+    };
+  }
+  var pct = amount / target * 100;
+  var over = amount > target + 0.005;
+  return {
+    amount: amount, target: target, pct: pct,
+    width: Math.min(100, pct),
+    label: over ? '超额' : (amount >= target - 0.005 ? '已完成' : (amount > 0 ? '部分开票' : '未开票')),
+    cls: over ? 'over' : (amount >= target - 0.005 ? 'complete' : (amount > 0 ? 'partial' : 'none'))
+  };
+}
+
+function formatInvoicePct(progress) {
+  if (progress.pct === null) return progress.label;
+  var rounded = Math.round(progress.pct * 10) / 10;
+  return (Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)) + '%';
+}
+
+function renderInvoiceProgress(label, invoiceAmount, targetAmount) {
+  var progress = calcInvoiceProgress(invoiceAmount, targetAmount);
+  var pctClass = progress.pct === null ? (progress.cls === 'over' ? 'over' : 'na') : progress.cls;
+  return '<div class="fin-invoice-row" data-invoice-kind="' + label + '">' +
+    '<span class="fin-invoice-name">' + label + '</span>' +
+    '<span class="fin-invoice-values">已开 <strong>' + fmtAmount(progress.amount) + '</strong> / 应开 ' + fmtAmount(progress.target) + '</span>' +
+    '<span class="fin-invoice-pct ' + pctClass + '">' + formatInvoicePct(progress) + '</span>' +
+    '<div class="fin-invoice-bar"><div class="fin-invoice-bar-fill ' + progress.cls + '" style="width:' + progress.width + '%"></div></div>' +
+  '</div>';
 }
 
 var _financeEditId = null;
@@ -2160,7 +2237,12 @@ function renderFinance() {
         '</div>' +
         // 发票信息
         '<div class="fin-card-invoice">' +
-          '🧾 发票: 客户 <strong>' + fmtAmount(r.clientInvoice) + '</strong> | 实验室 <strong>' + fmtAmount(r.labInvoice) + '</strong>' +
+          '<div class="fin-invoice-title">🧾 发票完成情况</div>' +
+          '<div class="fin-invoice-grid">' +
+            renderInvoiceProgress('客户', r.clientInvoice, r.contract) +
+            renderInvoiceProgress('实验室', r.labInvoice, r.labFee) +
+            renderInvoiceProgress('信息费', r.infoFeeInvoice, r.infoFee) +
+          '</div>' +
         '</div>' +
       '</div>' +
       '<div class="fin-card-actions">' +
@@ -2251,6 +2333,7 @@ function openFinanceEditModal(id) {
   document.getElementById('fin-em-lp3').value = rec.labPay3 ?? '';
   document.getElementById('fin-em-cli-inv').value = rec.clientInvoice ?? '';
   document.getElementById('fin-em-lab-inv').value = rec.labInvoice ?? '';
+  document.getElementById('fin-em-info-inv').value = rec.infoFeeInvoice ?? '';
   document.getElementById('fin-em-info-fee2').value = rec.infoFee ?? '';
   document.getElementById('fin-em-info-expense').value = rec.infoFeeExpense ?? '';
   document.getElementById('fin-edit-modal').classList.add('open');
@@ -2266,6 +2349,7 @@ async function saveFinanceEditModal() {
   if (!recordId) return;
   var sys = SYSTEMS.cert;
   var btn = document.getElementById('fin-em-save');
+  var updateSubmitted = false;
   btn.disabled = true;
   btn.textContent = '保存中…';
   try {
@@ -2279,7 +2363,9 @@ async function saveFinanceEditModal() {
       var raw = el.value.trim();
       if (raw === '') return 0;  // 空值 → 0，允许清空字段
       var v = parseFloat(raw);
-      return isNaN(v) ? null : v;
+      if (isNaN(v)) return null;
+      if (v < 0) throw new Error('金额不能为负数');
+      return v;
     }
 
     // 认证类型
@@ -2298,17 +2384,25 @@ async function saveFinanceEditModal() {
     v = readNum('fin-em-lp3');         if (v !== null) { fields[sys.F.labPay3] = v; localUpdates.labPay3 = v; }
     v = readNum('fin-em-cli-inv');     if (v !== null) { fields[sys.F.clientInvoice] = v; localUpdates.clientInvoice = v; }
     v = readNum('fin-em-lab-inv');     if (v !== null) { fields[sys.F.labInvoice] = v; localUpdates.labInvoice = v; }
+    v = readNum('fin-em-info-inv');    if (v !== null) { fields[sys.F.infoFeeInvoice] = v; localUpdates.infoFeeInvoice = v; }
     v = readNum('fin-em-info-expense'); if (v !== null) { fields[sys.F.infoFeeExpense] = v; localUpdates.infoFeeExpense = v; }
 
     console.log('saveFinanceEditModal: fields=', JSON.stringify(fields));
     console.log('saveFinanceEditModal: localUpdates=', JSON.stringify(localUpdates));
 
     await updateRecord(sys.apiUrl, recordId, fields);
+    updateSubmitted = true;
+    await loadData('cert');
 
-    // 更新本地缓存
+    // 以重新读取的飞书数据为准，避免只更新本地缓存造成假成功。
     var rec = sys.records.find(function(r) { return r.id === recordId; });
-    if (rec) {
-      Object.keys(localUpdates).forEach(function(k) { rec[k] = localUpdates[k]; });
+    if (!rec) throw new Error('保存后未能重新读取该订单');
+    var mismatched = Object.keys(localUpdates).filter(function(k) {
+      if (k === 'tag') return String(rec[k] || '') !== String(localUpdates[k] || '');
+      return Math.abs((Number(rec[k]) || 0) - (Number(localUpdates[k]) || 0)) > 0.005;
+    });
+    if (mismatched.length) {
+      throw new Error('保存后数据校验不一致：' + mismatched.join('、'));
     }
 
     closeFinanceEditModal();
@@ -2318,7 +2412,9 @@ async function saveFinanceEditModal() {
     debug('save OK');
   } catch (err) {
     console.error('saveFinanceEditModal error:', err);
-    alert('保存失败: ' + err.message);
+    alert(updateSubmitted
+      ? '保存请求已提交，但未能确认最终数据。请刷新后核对，不要重复保存。\n\n' + err.message
+      : '保存失败，数据未修改：' + err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = '保存';
