@@ -540,6 +540,79 @@
     @media (max-width: 900px) {
       .fin-summary-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
     }
+    /* 认证订单工作区 */
+    #panel-cert main { max-width: 1680px; margin-inline: auto; }
+    #panel-cert .cert-heading { margin-bottom: .85rem; color: #142e50; font-size: 1.35rem; }
+    #cert-filter-bar {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .8rem; padding: 1rem; border: 1px solid #dce5f1; box-shadow: none;
+    }
+    #cert-filter-bar .filter-group { min-width: 0; }
+    #cert-filter-bar .filter-search { grid-column: span 3; grid-row: 1; }
+    #cert-filter-bar .filter-reset { grid-column: 4; grid-row: 1; }
+    #cert-filter-bar .filter-group:nth-child(-n+2) { grid-column: span 2; }
+    #cert-filter-bar .filter-label { color: #344965; font-weight: 650; }
+    #cert-filter-bar :is(input, select, button) { min-height: 40px; }
+    #cert-filter-bar :is(input, select) { width: 100%; min-width: 0; }
+    #cert-filter-bar .filter-range input { flex: 1 1 0; }
+    #panel-cert .controls { flex-wrap: wrap; gap: .5rem; margin-block: .9rem .6rem; }
+    #panel-cert .controls button, #cert-table-wrap .btn-act { min-height: 36px; }
+    #cert-table-wrap { border: 1px solid #dce5f1; box-shadow: none; scroll-margin-top: 100px; }
+    #cert-table-wrap table { min-width: 1110px; }
+    #cert-table-wrap th { background: #eaf0f8; color: #253d5e; }
+    #cert-table-wrap :is(th, td) { padding: .65rem .5rem; }
+    #cert-table-wrap td { word-break: normal; }
+    #cert-table-wrap .cert-order-row:nth-of-type(4n+3) td { background: #f7faff; }
+    #cert-table-wrap .cert-order-row td:nth-child(2) { color: #14365e; }
+    #cert-table-wrap .badge { white-space: nowrap; border-radius: .4rem; padding: .28rem .5rem; }
+    #cert-table-wrap :is(.cert-order-row, .editing-row) td:last-child,
+    #cert-table-wrap th:last-child { position: sticky; right: 0; background: #f5f8fd; box-shadow: -1px 0 #dce5f1; }
+    #cert-table-wrap .exp-btn { width: 26px; height: 30px; color: #234c80; }
+    #cert-table-wrap .exp-btn.open { color: white; }
+    #cert-table-wrap .s-暂时合同 { color: #874500; }
+    #panel-cert :focus-visible { outline: 2px solid #216ab3; outline-offset: 2px; }
+    .lab-cost-source { display:block; margin-top:.2rem; color:#526781; font-size:.72rem; font-weight:400; }
+    .subcontract-details { margin-bottom:.7rem; }
+    .subcontract-details ul { list-style:none; display:grid; gap:.35rem; margin:.5rem 0; }
+    .subcontract-details li { display:flex; flex-wrap:wrap; gap:.35rem .8rem; }
+    .subcontract-notice { padding:.55rem 1rem; color:#854900; background:#fff4d6; font-size:.85rem; }
+
+    @media (max-width: 760px) {
+      body:has(#panel-cert.active) .tab-nav { overflow-x: auto; }
+      body:has(#panel-cert.active) .tab-btn { flex-shrink: 0; }
+      #cert-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; padding: .75rem; }
+      #cert-filter-bar .filter-search { grid-column: 1 / -1; grid-row: auto; order: -1; }
+      #cert-filter-bar .filter-reset { grid-column: 1 / -1; grid-row: auto; }
+      #cert-filter-bar :is(input, select, button) { min-height: 44px; font-size: 1rem; }
+      #panel-cert .controls button, #cert-table-wrap .btn-act { min-height: 44px; }
+      #cert-table-wrap { background: transparent; border: 0; }
+      #cert-table-wrap table { display: block; min-width: 0; }
+      #cert-table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #cert-table-wrap tbody { display: block; }
+      #cert-table-wrap :is(.cert-order-row, .editing-row) {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        background: #fff; border: 1px solid #dce5f1; border-radius: .65rem; margin-bottom: .6rem; padding: .3rem .6rem;
+      }
+      #cert-table-wrap :is(.cert-order-row, .editing-row) td {
+        display: block; min-width: 0; padding: .5rem .4rem; background: transparent;
+      }
+      #cert-table-wrap td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: #4f627d; margin-bottom: .2rem; }
+      #cert-table-wrap .cert-order-row td:nth-child(1) { grid-column: 1; order: 4; }
+      #cert-table-wrap .cert-order-row td:nth-child(2) { grid-column: 1; order: -4; }
+      #cert-table-wrap .cert-order-row td:nth-child(12) { grid-column: 2; order: -3; }
+      #cert-table-wrap .cert-order-row td:nth-child(4) { grid-column: 1 / -1; order: -2; font-weight: 650; }
+      #cert-table-wrap .cert-order-row td:nth-child(13) { grid-column: 1 / -1; }
+      #cert-table-wrap :is(.cert-order-row, .editing-row) td:last-child {
+        position: static; background: transparent; box-shadow: none; grid-column: 2; order: 5; text-align: right;
+      }
+      #cert-table-wrap .editing-row td:last-child { grid-column: 1 / -1; }
+      #cert-table-wrap .editing-row :is(input, select) { width: 100%; min-width: 0; font-size: 1rem; }
+      #cert-table-wrap .exp-btn { width: auto; min-height: 44px; padding-inline: .6rem; }
+      #cert-table-wrap .exp-btn::after { content: '付款明细'; margin-left: .35rem; }
+      #cert-table-wrap .pay-detail-row:not([style*="none"]) { display: block !important; }
+      #cert-table-wrap .pay-detail-row > td { display: block; }
+      #cert-table-wrap .pagination { flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body>
@@ -571,6 +644,7 @@
   <button class="tab-btn"        id="tab-btn-finance-center" onclick="location.href='finance-management.html'">新版财务管理</button>
 </nav>
 
+<div id="subcontract-notice" class="subcontract-notice" role="status" hidden></div>
 <div id="panel-cert" class="tab-panel active"></div>
 <div id="panel-lab"  class="tab-panel"></div>
 <div id="panel-finance" class="tab-panel"></div>
@@ -595,6 +669,43 @@ const WORKER = '';
 const STATUS_FLOW = ['暂时合同','正式合同','检测中','证书申请中','已交付'];
 const TERMINAL    = new Set(['已作废']);
 const PAGE_SIZE   = 20;
+let subcontractIndex = new Map();
+let subcontractLoad = 0;
+let subcontractReady = false;
+let duplicateCertOrders = new Set();
+
+function subcontractCost(order) {
+  const key = (order?.no || '').trim();
+  const entries = subcontractIndex.get(key) || [];
+  const active = entries.filter(entry => entry.status !== '已作废');
+  const cents = active.map(entry => moneyCents(entry.contract));
+  const sum = cents.reduce((total, amount) => total + amount, 0);
+  const ambiguous = duplicateCertOrders.has(key);
+  const derived = entries.length > 0 && !ambiguous && cents.every(amount => amount !== null) && Number.isSafeInteger(sum);
+  return { active, derived, ambiguous, amount: derived ? sum / 100 : order?.legacyLabFee };
+}
+
+function moneyCents(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const amount = Number(value);
+  const cents = Math.round(amount * 100);
+  return amount >= 0 && Number.isSafeInteger(cents) && Math.abs(amount * 100 - cents) < .000001 ? cents : null;
+}
+
+function subcontractSource(order) {
+  const cost = subcontractCost(order);
+  if (!subcontractReady) return '分包金额待核对';
+  if (cost.ambiguous) return '订单编号重复，暂用原费用';
+  if (cost.derived) return cost.active.length ? `${cost.active.length} 条分包汇总` : '关联分包均已作废';
+  return cost.active.length ? '分包含未填或无效金额，暂用原费用' : '原订单费用';
+}
+
+function readOrderContract(sysKey, input) {
+  if (sysKey !== 'lab') return parseFloat(input.value);
+  const cents = moneyCents(input.value);
+  if (cents === null) throw new Error('请填写有效的分包合同额（非负金额，最多两位小数）；免费分包请填 0。');
+  return cents / 100;
+}
 
 const SYSTEMS = {
   cert: {
@@ -703,6 +814,7 @@ function buildPanel(sys) {
 
   document.getElementById('panel-' + k).innerHTML = `
     <main>
+      ${k === 'cert' ? '<h1 class="cert-heading">认证订单</h1>' : ''}
       <div class="stats">
         <div class="stat-card"><div class="num" id="${k}-s-total">—</div><div class="lbl">全部订单</div></div>
         <div class="stat-card"><div class="num" id="${k}-s-ongoing">—</div><div class="lbl">进行中</div></div>
@@ -711,7 +823,7 @@ function buildPanel(sys) {
       </div>
       ${buildFilterBarHTML(k)}
       <div class="controls">
-        <button class="btn-refresh" onclick="loadData('${k}')" title="从飞书重新拉取数据">↻ 刷新</button>
+        <button class="btn-refresh" onclick="${k === 'cert' ? "Promise.all([loadData('cert'), loadData('lab')])" : "loadData('lab')"}" title="从飞书重新拉取数据">↻ 刷新</button>
         ${!sys.noInfoFee ? `<button class="btn-refresh" onclick="expandAllPay('${k}')" title="展开全部付款明细">⊞ 展开付款</button><button class="btn-refresh" onclick="collapseAllPay('${k}')" title="收起全部付款明细">⊟ 收起</button>` : ''}
         <button class="btn-new" onclick="openModal('${k}')">＋ 新建订单</button>
       </div>
@@ -865,24 +977,35 @@ async function deleteRecord(apiUrl, recordId) {
 // ════════════════════════════════════════════════════════════
 async function loadData(sysKey) {
   const sys = SYSTEMS[sysKey];
+  const labLoad = sysKey === 'lab' ? ++subcontractLoad : 0;
+  const notice = document.getElementById('subcontract-notice');
+  if (labLoad) {
+    notice.textContent = '正在加载实验室分包，费用汇总待更新。';
+    notice.hidden = false;
+  }
   debug('loadData START: ' + sysKey);
   showLoading(sysKey);
   try {
     debug('loadData fetchAllRecords: ' + sysKey);
     const items = await fetchAllRecords(sys.apiUrl);
+    if (labLoad && labLoad !== subcontractLoad) return;
     debug('loadData got ' + items.length + ' records for ' + sysKey);
-    sys.records = items.map(item => {
+    const records = labLoad ? [...new Map(items.map(item => [item.record_id, item])).values()] : items;
+    sys.records = records.map(item => {
       const f     = item.fields;
       const endTs = fts(f[sys.F.end]);
+      const rawContract = f[sys.F.contract];
+      const contractCents = labLoad ? moneyCents(rawContract?.value ?? fv(rawContract)) : null;
       return {
         id:       item.record_id,
-        no:       fv(f[sys.F.no]),
+        no:       String(fv(f[sys.F.no])).trim(),
         client:   fv(f[sys.F.client]),
         proj:     fv(f[sys.F.proj]),
         tag:      sys.F.tag     ? fv(f[sys.F.tag])      : '',
-        contract: fnv(f[sys.F.contract]),
+        contract: labLoad ? (contractCents === null ? null : contractCents / 100) : fnv(f[sys.F.contract]),
         infoFee:  sys.F.infoFee ? fnv(f[sys.F.infoFee]) : null,
-        labFee:   sys.F.labFee  ? fnv(f[sys.F.labFee])  : null,
+        legacyLabFee: sys.F.labFee ? fnv(f[sys.F.labFee]) : null,
+        get labFee() { return sysKey === 'cert' ? subcontractCost(this).amount : null; },
         start:    fd(f[sys.F.start]),
         endTs,    endFmt: endTs ? fdTs(endTs) : '',
         status:   fv(f[sys.F.status]),
@@ -899,13 +1022,49 @@ async function loadData(sysKey) {
         infoFeeExpense: fnv(f[sys.F.infoFeeExpense]),
       };
     });
+    if (labLoad) {
+      const index = new Map();
+      sys.records.forEach(entry => {
+        if (!entry.no) return;
+        if (!index.has(entry.no)) index.set(entry.no, []);
+        index.get(entry.no).push(entry);
+      });
+      subcontractIndex = index;
+      subcontractReady = true;
+    } else {
+      const seen = new Set();
+      duplicateCertOrders = new Set();
+      sys.records.forEach(order => {
+        if (order.no && seen.has(order.no)) duplicateCertOrders.add(order.no);
+        seen.add(order.no);
+      });
+    }
+    if (subcontractReady) {
+      const needsReview = SYSTEMS.cert.records.some(order => {
+        const cost = subcontractCost(order);
+        return cost.ambiguous || (!cost.derived && cost.active.length > 0);
+      });
+      notice.textContent = '部分订单编号重复或分包金额待补全，相关订单暂按原费用汇总。';
+      notice.hidden = !needsReview;
+    }
     if (!sys.noTag) sys.records.forEach(r => { if (r.tag) saveCustomTag(sys, r.tag); });
     refreshFilterDropdowns(sysKey);
     debug('applyFilters + renderTable: ' + sysKey);
     applyFilters(sysKey);
     renderStats(sysKey);
+    if (labLoad) {
+      if (SYSTEMS.cert.records.length && !SYSTEMS.cert.editingId) renderTable('cert');
+      syncDependentPanels();
+      if (window._doneBuilt && !doneEditingId) renderDoneFiltered();
+    }
     debug('loadData DONE: ' + sysKey);
   } catch (err) {
+    if (labLoad && labLoad !== subcontractLoad) return;
+    if (labLoad) {
+      subcontractReady = false;
+      notice.textContent = '实验室分包读取失败。当前费用为原订单金额或上次成功读取的汇总，请刷新后再核对。';
+      notice.hidden = false;
+    }
     debug('loadData ERROR: ' + sysKey + ' ' + err.message);
     console.error('loadData ERROR for', sysKey, ':', err.message, err.stack);
     document.getElementById(sysKey + '-tbody').innerHTML =
@@ -1262,7 +1421,7 @@ function renderTable(sysKey) {
 
     if (r.id === sys.editingId) {
       let row = `<tr class="editing-row">
-        <td><strong>${r.no || '—'}</strong></td>
+        <td><strong>${escHtml(r.no || '—')}</strong></td>
         <td><input class="cell-input" id="${sysKey}-ei-client" type="text" value="${escHtml(r.client)}"></td>
         <td><input class="cell-input" id="${sysKey}-ei-proj"   type="text" value="${escHtml(r.proj)}"></td>`;
       if (!sys.noTag) {
@@ -1272,7 +1431,7 @@ function renderTable(sysKey) {
       }
       row += `<td><input class="cell-input" id="${sysKey}-ei-contract" type="number" min="0" step="0.01" value="${r.contract ?? ''}"></td>`;
       if (!sys.noInfoFee) row += `<td><input class="cell-input" id="${sysKey}-ei-info-fee" type="number" min="0" step="0.01" value="${r.infoFee ?? ''}"></td>`;
-      if (!sys.noLabFee)  row += `<td><input class="cell-input" id="${sysKey}-ei-lab-fee"  type="number" min="0" step="0.01" value="${r.labFee  ?? ''}"></td>`;
+      if (!sys.noLabFee)  row += `<td><input class="cell-input" id="${sysKey}-ei-lab-fee" type="number" min="0" step="0.01" value="${r.labFee ?? ''}" ${subcontractCost(r).derived ? 'readonly' : ''}><small class="lab-cost-source">${subcontractSource(r)}</small></td>`;
       if (!sys.noProfit)  row += `<td>${fmtProfit(r.contract, r.infoFee, r.labFee)}</td>`;
       row += `
         <td><input class="cell-input" id="${sysKey}-ei-start"  type="date" value="${r.start}"></td>
@@ -1283,29 +1442,29 @@ function renderTable(sysKey) {
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
             <button class="btn-act btn-act-next" onclick="saveRowEdit('${sysKey}','${r.id}')">保存</button>
             <button class="btn-act" style="background:#f0f4fa;border-color:#e0e7f0;color:#555;" onclick="cancelRowEdit('${sysKey}')">取消</button>
-            <button class="btn-act btn-act-del"  onclick="deleteOrder('${sysKey}','${r.id}','${r.no}')">删除</button>
+            <button class="btn-act btn-act-del" data-order-no="${escHtml(r.no)}" onclick="deleteOrder('${sysKey}','${r.id}',this.dataset.orderNo)">删除</button>
           </div>
         </td>
       </tr>`;
       return row + paySubRow(sysKey, r);
     }
 
-    const noteText = r.note ? r.note.replace(/"/g, '&quot;') : '';
-    let row = `<tr>
+    const noteText = escHtml(r.note);
+    let row = `<tr${sysKey === 'cert' ? ' class="cert-order-row"' : ''}>
       <td>${!sys.noInfoFee ? `<button class="exp-btn" id="exp-${sysKey}-${r.id}" onclick="togglePayRow('${sysKey}','${r.id}')" title="展开/收起付款明细">▶</button>` : ''}</td>
-          <td><strong>${r.no || '—'}</strong></td>
-      <td>${r.client || '—'}</td>
-      <td>${r.proj   || '—'}</td>`;
-    if (!sys.noTag)    row += `<td>${r.tag ? `<span class="cert-tag">${r.tag}</span>` : '—'}</td>`;
+          <td><strong>${escHtml(r.no || '—')}</strong></td>
+      <td>${escHtml(r.client || '—')}</td>
+      <td>${escHtml(r.proj || '—')}</td>`;
+    if (!sys.noTag)    row += `<td>${r.tag ? `<span class="cert-tag">${escHtml(r.tag)}</span>` : '—'}</td>`;
     row += `<td class="amount-cell">${fmtAmount(r.contract)}</td>`;
     if (!sys.noInfoFee) row += `<td class="amount-cell">${fmtAmount(r.infoFee)}</td>`;
-    if (!sys.noLabFee)  row += `<td class="amount-cell">${fmtAmount(r.labFee)}</td>`;
+    if (!sys.noLabFee)  row += `<td class="amount-cell">${fmtAmount(r.labFee)}<small class="lab-cost-source">${subcontractSource(r)}</small></td>`;
     if (!sys.noProfit)  row += `<td>${fmtProfit(r.contract, r.infoFee, r.labFee)}</td>`;
     row += `
       <td>${r.start  || '—'}</td>
       <td class="${dueCls}">${r.endFmt || '—'}${nearDue ? ' ⚠' : ''}${isOver ? ' 已超期' : ''}</td>
       <td>${r.status ? `<span class="badge s-${r.status}">${r.status}</span>` : '—'}</td>
-      <td style="color:#888;" title="${noteText}">${r.note || '—'}</td>
+      <td style="color:#888;" title="${noteText}">${noteText || '—'}</td>
       <td><button class="btn-act btn-act-next" onclick="editRow('${sysKey}','${r.id}')">编辑</button></td>
     </tr>`;
     return row + paySubRow(sysKey, r);
@@ -1318,6 +1477,16 @@ function renderTable(sysKey) {
 
   debug('renderTable ' + sysKey + ': HTML set, init resize');
   const tw = document.getElementById(sysKey + '-table-wrap');
+  if (sysKey === 'cert' && tw) {
+    const labels = Array.from(tw.querySelectorAll('th'), th => th.textContent.trim());
+    tbody.querySelectorAll('.cert-order-row, .editing-row').forEach(row => {
+      const offset = row.classList.contains('editing-row') ? 1 : 0;
+      Array.from(row.cells).forEach((cell, index) => {
+        const label = labels[index + offset];
+        if (label && label !== '操作') cell.dataset.label = label;
+      });
+    });
+  }
   if (tw) initResizableColumns(tw.querySelector('table'), sys);
   console.log('renderTable: done, pages:', pages);
 
@@ -1343,9 +1512,16 @@ function paySubRow(sysKey, r) {
   var lp = calcPayStatus(r.labFee,    [r.labPay1, r.labPay2, r.labPay3]);
   var crColor = cp.remaining > 0 ? 'pay-remain' : 'pay-done';
   var lrColor = lp.remaining > 0 ? 'pay-remain' : 'pay-done';
+  const cost = subcontractCost(r);
   return `<tr class="pay-detail-row" id="pay-${sysKey}-${r.id}" style="display:none">
     <td colspan="${sys.colCount}">
       <div class="pay-detail-card">
+        <div class="subcontract-details">
+          <strong>实验室分包</strong>
+          <span class="lab-cost-source">${subcontractSource(r)} · ${fmtAmount(cost.amount)}</span>
+          <ul>${cost.active.map(entry => `<li><strong>${escHtml(entry.client || '未填写实验室')}</strong><span>${escHtml(entry.proj)}</span><span>${fmtAmount(entry.contract)}</span><span>${escHtml(entry.status)}</span></li>`).join('')}</ul>
+          <button type="button" class="btn-act btn-act-next" data-cert-order="${escHtml(r.no)}" ${cost.ambiguous || !r.no ? 'disabled' : ''} onclick="openSubcontract(this.dataset.certOrder)">＋ 添加实验室分包</button>
+        </div>
         <div class="pay-group">
           <div class="pay-group-title">客户付款</div>
           <div class="pay-items">
@@ -1358,7 +1534,7 @@ function paySubRow(sysKey, r) {
           </div>
         </div>
         <div class="pay-group">
-          <div class="pay-group-title">实验室付款</div>
+        <div class="pay-group-title">实验室付款（订单合计）</div>
           <div class="pay-items">
             <span class="pay-item">首付 <strong>${fmtAmount(r.labPay1)}</strong></span>
             <span class="pay-item">二付 <strong>${fmtAmount(r.labPay2)}</strong></span>
@@ -1423,7 +1599,19 @@ function generateOrderNo(sysKey) {
 }
 
 // 实验室系统：选择认证订单号时自动带入项目名称
-function onLabOrderSelect() {}
+function onLabOrderSelect() {
+  const selected = document.getElementById('lab-m-no').value;
+  const order = SYSTEMS.cert.records.find(record => record.no === selected);
+  const project = document.getElementById('lab-m-proj');
+  if (order && !project.value.trim()) project.value = order.proj;
+}
+
+function openSubcontract(orderNo) {
+  switchTab('lab');
+  openModal('lab');
+  document.getElementById('lab-m-no').value = orderNo;
+  onLabOrderSelect();
+}
 
 function openModal(sysKey) {
   const sys = SYSTEMS[sysKey];
@@ -1431,7 +1619,8 @@ function openModal(sysKey) {
     const sel = document.getElementById(sysKey + '-m-no');
     const certRecs = SYSTEMS.cert.records;
     sel.innerHTML = '<option value="">— 请选择认证订单编号 —</option>' +
-      certRecs.map(r => `<option value="${escHtml(r.no)}">${escHtml(r.no)}</option>`).join('');
+      certRecs.filter(r => r.no && !duplicateCertOrders.has(r.no))
+        .map(r => `<option value="${escHtml(r.no)}">${escHtml(r.no)}</option>`).join('');
   } else {
     document.getElementById(sysKey + '-m-no').value = generateOrderNo(sysKey);
     refreshTagUI(sysKey);
@@ -1468,6 +1657,9 @@ async function saveOrder(sysKey) {
   const client = document.getElementById(sysKey + '-m-client').value.trim();
   const proj   = document.getElementById(sysKey + '-m-proj').value.trim();
   if (!no)     { alert('请选择或填写订单编号'); return; }
+  if (sysKey === 'lab' && (duplicateCertOrders.has(no) || !SYSTEMS.cert.records.some(order => order.no === no))) {
+    alert('请选择唯一且存在的认证订单编号'); return;
+  }
   if (!client) { alert(`请填写${sys.clientLabel}`); return; }
   if (!proj)   { alert('请填写项目名称'); return; }
   const btn = document.getElementById(sysKey + '-btn-save');
@@ -1485,7 +1677,7 @@ async function saveOrder(sysKey) {
       const tag    = tagSel === '__custom__' ? tagNew : tagSel;
       if (tag) { fields[sys.F.tag] = tag; saveCustomTag(sys, tag); }
     }
-    const contract = parseFloat(document.getElementById(sysKey + '-m-contract').value);
+    const contract = readOrderContract(sysKey, document.getElementById(sysKey + '-m-contract'));
     if (!isNaN(contract)) fields[sys.F.contract] = contract;
     if (!sys.noInfoFee) {
       const infoFee = parseFloat(document.getElementById(sysKey + '-m-info-fee').value);
@@ -1539,13 +1731,13 @@ async function saveRowEdit(sysKey, recordId) {
       const tag = document.getElementById(sysKey + '-ei-tag').value;
       if (tag) { fields[sys.F.tag] = tag; saveCustomTag(sys, tag); }
     }
-    const contract = parseFloat(document.getElementById(sysKey + '-ei-contract').value);
+    const contract = readOrderContract(sysKey, document.getElementById(sysKey + '-ei-contract'));
     if (!isNaN(contract)) fields[sys.F.contract] = contract;
     if (!sys.noInfoFee) {
       const infoFee = parseFloat(document.getElementById(sysKey + '-ei-info-fee').value);
       if (!isNaN(infoFee)) fields[sys.F.infoFee] = infoFee;
     }
-    if (!sys.noLabFee) {
+    if (!sys.noLabFee && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
       const labFee = parseFloat(document.getElementById(sysKey + '-ei-lab-fee').value);
       if (!isNaN(labFee)) fields[sys.F.labFee] = labFee;
     }
@@ -1646,8 +1838,8 @@ function fnv(val) {
   return isNaN(n) ? null : n;
 }
 function fmtAmount(val) {
-  if (val == null) return '—';
-  return '¥' + val.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  if (!Number.isFinite(val)) return '—';
+  return '¥' + val.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 function escHtml(s) {
   return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -1656,7 +1848,7 @@ function fmtProfit(contract, infoFee, labFee) {
   if (contract == null && infoFee == null && labFee == null) return '—';
   const profit = (contract || 0) - (infoFee || 0) - (labFee || 0);
   const cls    = profit >= 0 ? 'profit-pos' : 'profit-neg';
-  return `<span class="${cls}">¥${profit.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>`;
+  return `<span class="${cls}">${fmtAmount(profit)}</span>`;
 }
 function fts(val) {
   if (!val) return null;
@@ -1949,7 +2141,8 @@ function loadFinance() {
 
 function calcPayStatus(total, payments) {
   var paid = payments.reduce(function(a, b) { return a + (b || 0); }, 0);
-  var remaining = (total || 0) - paid;
+  paid = Math.round(paid * 100) / 100;
+  var remaining = Math.round(((total || 0) - paid) * 100) / 100;
   if (total && total > 0) {
     if (remaining <= 0) return { paid: paid, remaining: 0, status: '已结清', cls: 's-已结清' };
     if (paid > 0) return { paid: paid, remaining: remaining, status: '部分付款', cls: 's-部分付款' };
@@ -2050,14 +2243,6 @@ function renderFinance() {
   var totalInfoFeePaid = 0, totalInfoFeeRemain = 0;
 
   // 实验室名称查找表（按订单编号匹配，1:N 去重）
-  var labMap = {};
-  (SYSTEMS.lab.records || []).forEach(function(lr) {
-    if (!lr.no || !lr.client) return;
-    var names = labMap[lr.no] || [];
-    if (names.indexOf(lr.client) === -1) names.push(lr.client);
-    labMap[lr.no] = names;
-  });
-
   var rows = filtered.map(function(r) {
     var client = calcPayStatus(r.contract, [r.clientPay1, r.clientPay2, r.clientPay3]);
     var lab    = calcPayStatus(r.labFee,    [r.labPay1, r.labPay2, r.labPay3]);
@@ -2077,7 +2262,7 @@ function renderFinance() {
     totalInfoFeePaid += infoFeePaid;
     totalInfoFeeRemain += infoFeeRemain;
 
-    var labNames = labMap[r.no] || [];
+    var labNames = [...new Set(subcontractCost(r).active.map(entry => entry.client).filter(Boolean))];
     return { r: r, client: client, lab: lab, infoFee: infoFee, profit: profit, infoFeePaid: infoFeePaid, infoFeeRemain: infoFeeRemain, labNames: labNames };
   });
 
@@ -2133,14 +2318,16 @@ function renderFinance() {
 
   // ── 实验室合同额汇总（按实验室名称分组，降序排列） ──
   var labRecords = SYSTEMS.lab.records || [];
-  var labMap = {};
+  var labMap = Object.create(null);
   labRecords.forEach(function(r) {
     if (r.status === '已作废') return;
+    const cents = moneyCents(r.contract);
+    if (cents === null) return;
     var name = r.client;
     if (!labMap[name]) labMap[name] = 0;
-    labMap[name] += (r.contract || 0);
+    labMap[name] += cents;
   });
-  var labEntries = Object.keys(labMap).map(function(k) { return [k, labMap[k]]; });
+  var labEntries = Object.keys(labMap).map(function(k) { return [k, labMap[k] / 100]; });
   labEntries.sort(function(a, b) { return b[1] - a[1]; });
   var labHeader = document.getElementById('fin-lab-header');
   var labCount = document.getElementById('fin-lab-count');
@@ -2325,6 +2512,8 @@ function openFinanceEditModal(id) {
   document.getElementById('fin-em-contract').value = rec.contract ?? '';
   document.getElementById('fin-em-info-fee').value = rec.infoFee ?? '';
   document.getElementById('fin-em-lab-fee').value = rec.labFee ?? '';
+  document.getElementById('fin-em-lab-fee').readOnly = subcontractCost(rec).derived;
+  document.getElementById('fin-em-lab-fee').title = subcontractSource(rec);
   document.getElementById('fin-em-cp1').value = rec.clientPay1 ?? '';
   document.getElementById('fin-em-cp2').value = rec.clientPay2 ?? '';
   document.getElementById('fin-em-cp3').value = rec.clientPay3 ?? '';
@@ -2375,7 +2564,9 @@ async function saveFinanceEditModal() {
     var v;
     v = readNum('fin-em-contract');    if (v !== null) { fields[sys.F.contract] = v; localUpdates.contract = v; }
     v = readNum('fin-em-info-fee');    if (v !== null) { fields[sys.F.infoFee] = v; localUpdates.infoFee = v; }
-    v = readNum('fin-em-lab-fee');     if (v !== null) { fields[sys.F.labFee] = v; localUpdates.labFee = v; }
+    if (!subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
+      v = readNum('fin-em-lab-fee'); if (v !== null) { fields[sys.F.labFee] = v; localUpdates.labFee = v; }
+    }
     v = readNum('fin-em-cp1');         if (v !== null) { fields[sys.F.clientPay1] = v; localUpdates.clientPay1 = v; }
     v = readNum('fin-em-cp2');         if (v !== null) { fields[sys.F.clientPay2] = v; localUpdates.clientPay2 = v; }
     v = readNum('fin-em-cp3');         if (v !== null) { fields[sys.F.clientPay3] = v; localUpdates.clientPay3 = v; }
@@ -2512,14 +2703,6 @@ function renderPending() {
   });
 
   // 实验室名称查找表（按订单编号匹配，1:N 去重）
-  var labMap = {};
-  (SYSTEMS.lab.records || []).forEach(function(lr) {
-    if (!lr.no || !lr.client) return;
-    var names = labMap[lr.no] || [];
-    if (names.indexOf(lr.client) === -1) names.push(lr.client);
-    labMap[lr.no] = names;
-  });
-
   // 构建带付款状态的行数据
   var rows = filtered.map(function(r) {
     var client = calcPayStatus(r.contract, [r.clientPay1, r.clientPay2, r.clientPay3]);
@@ -2527,7 +2710,7 @@ function renderPending() {
     var infoFee = (r.infoFee || 0);
     var infoFeePaid = (r.infoFeeExpense || 0);
     var infoFeeRemain = Math.max(0, infoFee - infoFeePaid);
-    var labNames = labMap[r.no] || [];
+    var labNames = [...new Set(subcontractCost(r).active.map(entry => entry.client).filter(Boolean))];
     return { r: r, client: client, lab: lab, infoFee: infoFee, infoFeePaid: infoFeePaid, infoFeeRemain: infoFeeRemain, labNames: labNames };
   });
 
@@ -2814,7 +2997,7 @@ function renderDoneFiltered() {
             + '<td><select class="cell-input" id="done-ei-tag"><option value="">请选择</option>' + tagOpts + '</select></td>'
             + '<td><input class="cell-input" id="done-ei-contract" type="number" min="0" step="0.01" value="' + (r.contract ?? '') + '"></td>'
             + '<td><input class="cell-input" id="done-ei-info-fee" type="number" min="0" step="0.01" value="' + (r.infoFee ?? '') + '"></td>'
-            + '<td><input class="cell-input" id="done-ei-lab-fee" type="number" min="0" step="0.01" value="' + (r.labFee ?? '') + '"></td>'
+            + '<td><input class="cell-input" id="done-ei-lab-fee" type="number" min="0" step="0.01" value="' + (r.labFee ?? '') + '" ' + (subcontractCost(r).derived ? 'readonly' : '') + '><small class="lab-cost-source">' + subcontractSource(r) + '</small></td>'
             + '<td>' + fmtProfit(r.contract, r.infoFee, r.labFee) + '</td>'
             + '<td><input class="cell-input" id="done-ei-start" type="date" value="' + r.start + '"></td>'
             + '<td><input class="cell-input" id="done-ei-end" type="date" value="' + r.endFmt + '"></td>'
@@ -2982,7 +3165,7 @@ async function saveDoneEdit(sysKey, recordId) {
       }
     }
 
-    var contract = parseFloat(document.getElementById('done-ei-contract').value);
+    var contract = readOrderContract(sysKey, document.getElementById('done-ei-contract'));
     if (!isNaN(contract)) fields[sys.F.contract] = contract;
 
     var infoFeeEl = document.getElementById('done-ei-info-fee');
@@ -2992,7 +3175,7 @@ async function saveDoneEdit(sysKey, recordId) {
     }
 
     var labFeeEl = document.getElementById('done-ei-lab-fee');
-    if (labFeeEl) {
+    if (labFeeEl && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
       var labFee = parseFloat(labFeeEl.value);
       if (!isNaN(labFee)) fields[sys.F.labFee] = labFee;
     }
