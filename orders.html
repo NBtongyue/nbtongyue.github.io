@@ -576,6 +576,11 @@
     .subcontract-details ul { list-style:none; display:grid; gap:.35rem; margin:.5rem 0; }
     .subcontract-details li { display:flex; flex-wrap:wrap; gap:.35rem .8rem; }
     .subcontract-notice { padding:.55rem 1rem; color:#854900; background:#fff4d6; font-size:.85rem; }
+    .subcontract-trace { margin-top:.35rem; font-size:.75rem; color:#344965; }
+    .subcontract-trace summary { cursor:pointer; white-space:nowrap; }
+    .subcontract-trace ul { list-style:none; margin:.35rem 0; }
+    .subcontract-trace li { margin-block:.25rem; overflow-wrap:anywhere; }
+    #lab-parent-summary { margin-top:.35rem; overflow-wrap:anywhere; }
 
     @media (max-width: 760px) {
       body:has(#panel-cert.active) .tab-nav { overflow-x: auto; }
@@ -694,10 +699,24 @@ function moneyCents(value) {
 
 function subcontractSource(order) {
   const cost = subcontractCost(order);
-  if (!subcontractReady) return '分包金额待核对';
+  if (!subcontractReady) return cost.derived ? '上次分包汇总 · 待刷新' : '主订单原填 · 分包待核对';
   if (cost.ambiguous) return '订单编号重复，暂用原费用';
   if (cost.derived) return cost.active.length ? `${cost.active.length} 条分包汇总` : '关联分包均已作废';
-  return cost.active.length ? '分包含未填或无效金额，暂用原费用' : '原订单费用';
+  return cost.active.length ? '分包金额不完整 · 暂用主订单原填' : '主订单原填 · 无同号分包';
+}
+
+function renderSubcontractTrace(order) {
+  const cost = subcontractCost(order);
+  const entries = cost.active.map(entry =>
+    `<li>${escHtml(entry.client || '未填写实验室')} · ${escHtml(entry.proj || '—')} · ${fmtAmount(entry.contract)} · ${escHtml(entry.status || '—')}</li>`
+  ).join('');
+  return `<details class="subcontract-trace">
+    <summary>核对费用来源</summary>
+    <div>认证主订单：${escHtml(order.no)} · ${escHtml(order.tag || '未填类型')}</div>
+    <div>主订单原填实验室额：${fmtAmount(order.legacyLabFee)}</div>
+    <div>本页采用：${fmtAmount(cost.amount)}（${subcontractSource(order)}）</div>
+    ${entries ? `<ul>${entries}</ul>` : ''}
+  </details>`;
 }
 
 function readOrderContract(sysKey, input) {
@@ -774,7 +793,7 @@ function buildPanel(sys) {
   const noField = sys.selectOrderNo
     ? `<select id="${k}-m-no" onchange="onLabOrderSelect()" style="color:#1b3a6b;font-weight:600;">
          <option value="">— 请选择认证订单编号 —</option>
-       </select>`
+       </select><small class="lab-cost-source" id="lab-parent-summary" role="status"></small>`
     : `<input id="${k}-m-no" type="text" readonly style="background:#f8faff;color:#1b3a6b;font-weight:600;cursor:default;">`;
 
   // 弹窗类型选择行
@@ -1054,9 +1073,9 @@ async function loadData(sysKey) {
     renderStats(sysKey);
     if (labLoad) {
       if (SYSTEMS.cert.records.length && !SYSTEMS.cert.editingId) renderTable('cert');
-      syncDependentPanels();
-      if (window._doneBuilt && !doneEditingId) renderDoneFiltered();
     }
+    syncDependentPanels();
+    if (window._doneBuilt && !doneEditingId) renderDoneFiltered();
     debug('loadData DONE: ' + sysKey);
   } catch (err) {
     if (labLoad && labLoad !== subcontractLoad) return;
@@ -1603,6 +1622,9 @@ function onLabOrderSelect() {
   const selected = document.getElementById('lab-m-no').value;
   const order = SYSTEMS.cert.records.find(record => record.no === selected);
   const project = document.getElementById('lab-m-proj');
+  document.getElementById('lab-parent-summary').textContent = order
+    ? `关联主订单：${order.no} · ${order.client || '—'} · ${order.proj || '—'} · ${order.tag || '未填类型'}`
+    : '';
   if (order && !project.value.trim()) project.value = order.proj;
 }
 
@@ -1620,7 +1642,8 @@ function openModal(sysKey) {
     const certRecs = SYSTEMS.cert.records;
     sel.innerHTML = '<option value="">— 请选择认证订单编号 —</option>' +
       certRecs.filter(r => r.no && !duplicateCertOrders.has(r.no))
-        .map(r => `<option value="${escHtml(r.no)}">${escHtml(r.no)}</option>`).join('');
+        .map(r => `<option value="${escHtml(r.no)}">${escHtml([r.no, r.client, r.proj, r.tag].filter(Boolean).join(' · '))}</option>`).join('');
+    onLabOrderSelect();
   } else {
     document.getElementById(sysKey + '-m-no').value = generateOrderNo(sysKey);
     refreshTagUI(sysKey);
@@ -1636,6 +1659,7 @@ function closeModal(sysKey) {
   if (!sys.noInfoFee) clearIds.push('-m-info-fee');
   if (!sys.noLabFee)  clearIds.push('-m-lab-fee');
   clearIds.forEach(id => { document.getElementById(sysKey + id).value = ''; });
+  if (sysKey === 'lab') onLabOrderSelect();
   const tagSel = document.getElementById(sysKey + '-m-tag-sel');
   const tagNew = document.getElementById(sysKey + '-m-tag-new');
   if (tagSel) tagSel.value = '';
@@ -1678,6 +1702,15 @@ async function saveOrder(sysKey) {
       if (tag) { fields[sys.F.tag] = tag; saveCustomTag(sys, tag); }
     }
     const contract = readOrderContract(sysKey, document.getElementById(sysKey + '-m-contract'));
+    if (sysKey === 'lab') {
+      const key = value => String(value || '').trim().toLowerCase();
+      const candidates = sys.records.filter(entry =>
+        entry.status !== '已作废' && key(entry.client) === key(client) &&
+        key(entry.proj) === key(proj) && moneyCents(entry.contract) === moneyCents(contract)
+      );
+      const matchedOrders = [...new Set(candidates.map(entry => entry.no))].join('、');
+      if (candidates.length && !confirm(`已有相同实验室、项目和金额的分包（订单 ${matchedOrders}）。本次将登记到 ${no}。确认是独立费用并继续新增？`)) return;
+    }
     if (!isNaN(contract)) fields[sys.F.contract] = contract;
     if (!sys.noInfoFee) {
       const infoFee = parseFloat(document.getElementById(sysKey + '-m-info-fee').value);
@@ -1700,6 +1733,7 @@ async function saveOrder(sysKey) {
     syncDependentPanels();
   } catch (err) {
     alert(err.message);
+  } finally {
     btn.disabled = false; btn.textContent = '保存';
   }
 }
@@ -2404,7 +2438,8 @@ function renderFinance() {
         '</div>' +
         // 实验室付款
         '<div class="fin-pay-section">' +
-          '<div class="fin-pay-label">🔬 实验室付款' + (labNames.length > 0 ? ' <span class="fin-lab-name">' + escHtml(labNames.join(' / ')) + '</span>' : '') + '</div>' +
+          '<div class="fin-pay-label">🔬 实验室付款（订单合计）' + (labNames.length > 0 ? ' <span class="fin-lab-name">' + escHtml(labNames.join(' / ')) + '</span>' : '') + '</div>' +
+          '<small class="lab-cost-source">' + subcontractSource(r) + '</small>' + renderSubcontractTrace(r) +
           '<div class="fin-pay-bar"><div class="fin-pay-bar-fill ' + labBarCls + '" style="width:' + Math.min(labPct, 100) + '%"></div></div>' +
           '<div class="fin-pay-detail">' +
             '<span class="fin-pay-amount">已付 ' + fmtAmount(l.paid) + '</span>' +
@@ -2652,7 +2687,7 @@ function buildPendingPanel() {
         <table>
           <thead><tr>
             <th>订单编号</th><th>客户名称</th><th>项目名称</th><th>认证类型</th>
-            <th>实验室名称</th><th>实验室额</th><th>已付</th><th>待付</th><th>状态</th>
+            <th>关联实验室</th><th>订单实验室额 / 来源</th><th>已付（订单）</th><th>待付（订单）</th><th>状态</th>
           </tr></thead>
           <tbody id="pending-lab-tbody">
             <tr><td colspan="9" class="state-msg"><span class="spinner"></span>加载中…</td></tr>
@@ -2742,7 +2777,7 @@ function renderPending() {
       '<td>' + escHtml(r.proj || '—') + '</td>' +
       '<td>' + (r.tag ? '<span class="cert-tag">' + escHtml(r.tag) + '</span>' : '—') + '</td>' +
       '<td>' + (row.labNames.length > 0 ? escHtml(row.labNames.join(' / ')) : '—') + '</td>' +
-      '<td class="amount-cell">' + fmtAmount(r.labFee) + '</td>' +
+      '<td class="amount-cell">' + fmtAmount(r.labFee) + '<small class="lab-cost-source">' + subcontractSource(r) + '</small>' + renderSubcontractTrace(r) + '</td>' +
       '<td class="amount-cell" style="color:#16a34a;">' + fmtAmount(l.paid) + '</td>' +
       '<td class="amount-cell" style="color:#dc2626;font-weight:700;">' + fmtAmount(l.remaining) + '</td>' +
       '<td><span class="badge ' + l.cls + '">' + l.status + '</span></td>' +
@@ -3016,7 +3051,7 @@ function renderDoneFiltered() {
           + '<td>' + (r.tag ? '<span class="cert-tag">' + r.tag + '</span>' : '—') + '</td>'
           + '<td class="amount-cell">' + fmtAmount(r.contract) + '</td>'
           + '<td class="amount-cell">' + fmtAmount(r.infoFee) + '</td>'
-          + '<td class="amount-cell">' + fmtAmount(r.labFee) + '</td>'
+          + '<td class="amount-cell">' + fmtAmount(r.labFee) + '<small class="lab-cost-source">' + subcontractSource(r) + '</small></td>'
           + '<td>' + fmtProfit(r.contract, r.infoFee, r.labFee) + '</td>'
           + '<td>' + (r.start || '—') + '</td>'
           + '<td>' + (r.endFmt || '—') + '</td>'
