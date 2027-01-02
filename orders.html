@@ -581,6 +581,29 @@
     .subcontract-trace ul { list-style:none; margin:.35rem 0; }
     .subcontract-trace li { margin-block:.25rem; overflow-wrap:anywhere; }
     #lab-parent-summary { margin-top:.35rem; overflow-wrap:anywhere; }
+    #panel-cert .cert-heading { font-size:clamp(1.45rem, 3vw, 1.9rem); font-weight:800; }
+    #panel-cert .stat-card .num { font-size:1.65rem; font-variant-numeric:tabular-nums; }
+    #cert-table-wrap :is(.cert-order-row,.editing-row) td[data-money],
+    #cert-table-wrap th[data-money] {
+      border-inline-start:2px solid var(--money-line); background:var(--money-bg);
+      color:var(--money-ink); text-align:right;
+    }
+    #cert-table-wrap [data-money="合同额"] { --money-line:#8db9ef; --money-bg:#eef6ff; --money-ink:#123d70; }
+    #cert-table-wrap [data-money="信息费"] { --money-line:#e1b269; --money-bg:#fff7e8; --money-ink:#744507; }
+    #cert-table-wrap [data-money="实验室费用"] { --money-line:#8ac9bf; --money-bg:#eaf8f5; --money-ink:#09544c; }
+    #cert-table-wrap th[data-money] { font-size:.86rem; font-weight:800; }
+    #cert-table-wrap td[data-money] { font-size:.95rem; font-weight:750; font-variant-numeric:tabular-nums; overflow-wrap:normal; }
+    #cert-table-wrap td[data-money] .cell-input { width:100%; text-align:right; }
+    #cert-table-wrap .lab-cost-action { margin-top:.4rem; white-space:normal; }
+    #lab-cost-dialog {
+      width:min(31rem, calc(100% - 2rem)); max-height:calc(100dvh - 2rem);
+      margin:auto; padding:1.25rem; border:1px solid #dce5f1; border-radius:.75rem; color:#142e50;
+    }
+    #lab-cost-dialog::backdrop { background:#10233a80; }
+    #lab-cost-dialog h2 { font-size:1.15rem; margin-bottom:.6rem; }
+    #lab-cost-dialog label { display:block; margin:.8rem 0 .3rem; font-weight:650; }
+    #lab-cost-dialog :is(select,input) { width:100%; min-height:44px; font-size:1rem; }
+    #lab-cost-error { color:#a61d24; margin-top:.6rem; font-size:.85rem; }
 
     @media (max-width: 760px) {
       body:has(#panel-cert.active) .tab-nav { overflow-x: auto; }
@@ -611,7 +634,11 @@
         position: static; background: transparent; box-shadow: none; grid-column: 2; order: 5; text-align: right;
       }
       #cert-table-wrap .editing-row td:last-child { grid-column: 1 / -1; }
+      #cert-table-wrap .editing-row td:first-child:empty { display:none; }
       #cert-table-wrap .editing-row :is(input, select) { width: 100%; min-width: 0; font-size: 1rem; }
+      #cert-table-wrap :is(.cert-order-row,.editing-row) td[data-money] { background:var(--money-bg); color:var(--money-ink); text-align:left; }
+      #cert-table-wrap td[data-money]::before { color:var(--money-ink); font-weight:750; }
+      #cert-table-wrap td[data-money="实验室费用"] { grid-column:1 / -1; }
       #cert-table-wrap .exp-btn { width: auto; min-height: 44px; padding-inline: .6rem; }
       #cert-table-wrap .exp-btn::after { content: '付款明细'; margin-left: .35rem; }
       #cert-table-wrap .pay-detail-row:not([style*="none"]) { display: block !important; }
@@ -657,6 +684,21 @@
 <div id="panel-done" class="tab-panel"></div>
 <div id="panel-void" class="tab-panel"></div>
 <div id="panel-pending" class="tab-panel"></div>
+<dialog id="lab-cost-dialog" aria-labelledby="lab-cost-title">
+  <form id="lab-cost-form">
+    <h2 id="lab-cost-title">修改实验室分包费用</h2>
+    <p id="lab-cost-order"></p>
+    <label for="lab-cost-entry">实验室分包</label>
+    <select id="lab-cost-entry" class="filter-select" required></select>
+    <label for="lab-cost-value">分包合同额（元）</label>
+    <input id="lab-cost-value" class="filter-input" type="number" min="0" step="0.01" required>
+    <p id="lab-cost-error" role="status" hidden></p>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="lab-cost-close" type="button">关闭</button>
+      <button class="btn-save" id="lab-cost-save" type="submit">保存分包金额</button>
+    </div>
+  </form>
+</dialog>
 <div id="debug-info" style="display:none;position:fixed;bottom:0;right:0;background:#ffeb3b;color:#333;padding:4px 8px;font-size:11px;z-index:9999;font-family:monospace;max-width:400px;word-break:break-all;"></div>
 
 <script>
@@ -785,7 +827,7 @@ function buildPanel(sys) {
   if (!sys.noTag)     thead += `<th>${sys.tagLabel}</th>`;
   thead += '<th>合同额</th>';
 	  if (!sys.noInfoFee) thead += '<th>信息费</th>';
-	  if (!sys.noLabFee)  thead += '<th>实验室额</th>';
+  if (!sys.noLabFee)  thead += '<th>实验室费用</th>';
 	  if (!sys.noProfit)  thead += '<th>利润</th>';
   thead += '<th>提交日期</th><th>预计完成日期</th><th>当前状态</th><th>备注</th><th>操作</th>';
 
@@ -1077,6 +1119,7 @@ async function loadData(sysKey) {
     syncDependentPanels();
     if (window._doneBuilt && !doneEditingId) renderDoneFiltered();
     debug('loadData DONE: ' + sysKey);
+    return true;
   } catch (err) {
     if (labLoad && labLoad !== subcontractLoad) return;
     if (labLoad) {
@@ -1088,11 +1131,12 @@ async function loadData(sysKey) {
     console.error('loadData ERROR for', sysKey, ':', err.message, err.stack);
     document.getElementById(sysKey + '-tbody').innerHTML =
       `<tr><td colspan="${sys.colCount}" class="state-msg" style="color:#dc2626">
-        ⚠ ${err.message}<br>
+        ⚠ ${escHtml(err.message)}<br>
         <small style="color:#aaa;margin-top:.5rem;display:block">
           请检查：飞书应用权限 → 多维表格读取权限是否已开启，且已将应用添加为表格协作者
         </small>
       </td></tr>`;
+    return false;
   }
 }
 
@@ -1440,6 +1484,7 @@ function renderTable(sysKey) {
 
     if (r.id === sys.editingId) {
       let row = `<tr class="editing-row">
+        ${sysKey === 'cert' ? '<td></td>' : ''}
         <td><strong>${escHtml(r.no || '—')}</strong></td>
         <td><input class="cell-input" id="${sysKey}-ei-client" type="text" value="${escHtml(r.client)}"></td>
         <td><input class="cell-input" id="${sysKey}-ei-proj"   type="text" value="${escHtml(r.proj)}"></td>`;
@@ -1450,7 +1495,7 @@ function renderTable(sysKey) {
       }
       row += `<td><input class="cell-input" id="${sysKey}-ei-contract" type="number" min="0" step="0.01" value="${r.contract ?? ''}"></td>`;
       if (!sys.noInfoFee) row += `<td><input class="cell-input" id="${sysKey}-ei-info-fee" type="number" min="0" step="0.01" value="${r.infoFee ?? ''}"></td>`;
-      if (!sys.noLabFee)  row += `<td><input class="cell-input" id="${sysKey}-ei-lab-fee" type="number" min="0" step="0.01" value="${r.labFee ?? ''}" ${subcontractCost(r).derived ? 'readonly' : ''}><small class="lab-cost-source">${subcontractSource(r)}</small></td>`;
+      if (!sys.noLabFee) row += `<td><input class="cell-input" aria-label="实验室费用" id="${sysKey}-ei-lab-fee" type="number" min="0" step="0.01" value="${r.labFee ?? ''}" ${subcontractCost(r).derived || !subcontractReady ? 'readonly' : ''}><small class="lab-cost-source">${subcontractSource(r)}</small>${labCostAction(r)}</td>`;
       if (!sys.noProfit)  row += `<td>${fmtProfit(r.contract, r.infoFee, r.labFee)}</td>`;
       row += `
         <td><input class="cell-input" id="${sysKey}-ei-start"  type="date" value="${r.start}"></td>
@@ -1477,7 +1522,7 @@ function renderTable(sysKey) {
     if (!sys.noTag)    row += `<td>${r.tag ? `<span class="cert-tag">${escHtml(r.tag)}</span>` : '—'}</td>`;
     row += `<td class="amount-cell">${fmtAmount(r.contract)}</td>`;
     if (!sys.noInfoFee) row += `<td class="amount-cell">${fmtAmount(r.infoFee)}</td>`;
-    if (!sys.noLabFee)  row += `<td class="amount-cell">${fmtAmount(r.labFee)}<small class="lab-cost-source">${subcontractSource(r)}</small></td>`;
+    if (!sys.noLabFee) row += `<td class="amount-cell">${fmtAmount(r.labFee)}<small class="lab-cost-source">${subcontractSource(r)}</small>${labCostAction(r)}</td>`;
     if (!sys.noProfit)  row += `<td>${fmtProfit(r.contract, r.infoFee, r.labFee)}</td>`;
     row += `
       <td>${r.start  || '—'}</td>
@@ -1497,12 +1542,17 @@ function renderTable(sysKey) {
   debug('renderTable ' + sysKey + ': HTML set, init resize');
   const tw = document.getElementById(sysKey + '-table-wrap');
   if (sysKey === 'cert' && tw) {
-    const labels = Array.from(tw.querySelectorAll('th'), th => th.textContent.trim());
+    const moneyLabels = new Set(['合同额', '信息费', '实验室费用']);
+    const labels = Array.from(tw.querySelectorAll('th'), th => {
+      const label = th.textContent.trim();
+      if (moneyLabels.has(label)) th.dataset.money = label;
+      return label;
+    });
     tbody.querySelectorAll('.cert-order-row, .editing-row').forEach(row => {
-      const offset = row.classList.contains('editing-row') ? 1 : 0;
       Array.from(row.cells).forEach((cell, index) => {
-        const label = labels[index + offset];
+        const label = labels[index];
         if (label && label !== '操作') cell.dataset.label = label;
+        if (moneyLabels.has(label)) cell.dataset.money = label;
       });
     });
   }
@@ -1634,6 +1684,102 @@ function openSubcontract(orderNo) {
   document.getElementById('lab-m-no').value = orderNo;
   onLabOrderSelect();
 }
+
+const labCostDialog = document.getElementById('lab-cost-dialog');
+const labCostEntry = document.getElementById('lab-cost-entry');
+const labCostValue = document.getElementById('lab-cost-value');
+const labCostSave = document.getElementById('lab-cost-save');
+const labCostClose = document.getElementById('lab-cost-close');
+const labCostError = document.getElementById('lab-cost-error');
+let labCostOrder = null;
+let labCostEntries = new Map();
+let labCostSaving = false;
+
+function labCostAction(order) {
+  const cost = subcontractCost(order);
+  return subcontractReady && !cost.ambiguous && cost.active.length
+    ? `<button type="button" class="btn-act btn-act-next lab-cost-action" data-order-no="${escHtml(order.no)}" onclick="openLabCostEditor(this.dataset.orderNo)">修改分包费用</button>`
+    : '';
+}
+
+function showLabCostError(message) {
+  labCostError.textContent = message;
+  labCostError.hidden = !message;
+}
+
+function openLabCostEditor(orderNo) {
+  const order = SYSTEMS.cert.records.find(item => item.no === orderNo);
+  const cost = subcontractCost(order);
+  if (!order || !subcontractReady || cost.ambiguous || !cost.active.length || labCostDialog.open) return;
+  labCostOrder = order;
+  labCostEntries = new Map(cost.active.map(entry => [entry.id, entry]));
+  document.getElementById('lab-cost-order').textContent = [order.no, order.client, order.proj].join(' · ');
+  labCostEntry.replaceChildren(new Option('请选择要修改的分包', ''));
+  cost.active.forEach(entry => {
+    labCostEntry.add(new Option([entry.client, entry.proj, fmtAmount(entry.contract), entry.status].filter(Boolean).join(' · '), entry.id));
+  });
+  if (cost.active.length === 1) labCostEntry.value = cost.active[0].id;
+  labCostSave.disabled = false;
+  labCostSave.textContent = '保存分包金额';
+  labCostEntry.disabled = false;
+  labCostValue.disabled = false;
+  labCostClose.disabled = false;
+  showLabCostError('');
+  labCostValue.value = labCostEntries.get(labCostEntry.value)?.contract ?? '';
+  labCostDialog.showModal();
+  (labCostEntry.value ? labCostValue : labCostEntry).focus();
+}
+
+labCostEntry.addEventListener('change', () => {
+  labCostValue.value = labCostEntries.get(labCostEntry.value)?.contract ?? '';
+  showLabCostError('');
+});
+labCostClose.addEventListener('click', () => labCostDialog.close());
+labCostDialog.addEventListener('cancel', event => { if (labCostSaving) event.preventDefault(); });
+document.getElementById('lab-cost-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (labCostSaving || labCostSave.disabled) return;
+  const selected = labCostEntries.get(labCostEntry.value);
+  const cents = moneyCents(labCostValue.value);
+  if (!selected || cents === null) {
+    showLabCostError('请选择分包，并输入非负金额（最多两位小数）。');
+    return;
+  }
+  if (moneyCents(selected.contract) === cents) { labCostDialog.close(); return; }
+
+  labCostSaving = true;
+  labCostSave.disabled = labCostClose.disabled = labCostEntry.disabled = labCostValue.disabled = true;
+  labCostSave.textContent = '核对并保存中…';
+  showLabCostError('');
+  try {
+    if (!(await loadData('lab'))) throw new Error('无法读取最新分包，未提交修改。请关闭窗口后刷新。');
+    const current = subcontractCost(labCostOrder);
+    const entry = current.active.find(item => item.id === selected.id);
+    if (current.ambiguous || !entry || moneyCents(entry.contract) !== moneyCents(selected.contract)) {
+      throw new Error('这笔分包已变更，未提交修改。请关闭窗口后重新打开核对。');
+    }
+    const sys = SYSTEMS.lab;
+    await updateRecord(sys.apiUrl, entry.id, { [sys.F.contract]: cents / 100 });
+    const loaded = await loadData('lab');
+    const verified = subcontractCost(labCostOrder).active.find(item => item.id === entry.id);
+    if (!loaded || !verified || moneyCents(verified.contract) !== cents) {
+      throw new Error('更新已提交，但回读尚未确认。请关闭窗口并刷新核对，避免重复提交。');
+    }
+    const input = document.getElementById('cert-ei-lab-fee');
+    if (input && SYSTEMS.cert.editingId === labCostOrder.id && subcontractCost(labCostOrder).derived) {
+      input.value = subcontractCost(labCostOrder).amount;
+      input.readOnly = true;
+      input.nextElementSibling.textContent = subcontractSource(labCostOrder);
+    }
+    labCostDialog.close();
+  } catch (error) {
+    showLabCostError(error.message);
+  } finally {
+    labCostSaving = false;
+    labCostClose.disabled = false;
+    labCostSave.textContent = '保存分包金额';
+  }
+});
 
 function openModal(sysKey) {
   const sys = SYSTEMS[sysKey];
@@ -1771,9 +1917,11 @@ async function saveRowEdit(sysKey, recordId) {
       const infoFee = parseFloat(document.getElementById(sysKey + '-ei-info-fee').value);
       if (!isNaN(infoFee)) fields[sys.F.infoFee] = infoFee;
     }
-    if (!sys.noLabFee && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
-      const labFee = parseFloat(document.getElementById(sysKey + '-ei-lab-fee').value);
-      if (!isNaN(labFee)) fields[sys.F.labFee] = labFee;
+    if (!sys.noLabFee && subcontractReady && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
+      const input = document.getElementById(sysKey + '-ei-lab-fee');
+      const cents = moneyCents(input.value);
+      if (input.validity.badInput || (input.value && cents === null)) throw new Error('实验室费用须为非负金额，最多两位小数。');
+      if (cents !== null && !input.readOnly) fields[sys.F.labFee] = cents / 100;
     }
     const start = document.getElementById(sysKey + '-ei-start').value;
     if (start) fields[sys.F.start] = new Date(start + 'T00:00:00').getTime();
