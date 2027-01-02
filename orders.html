@@ -645,6 +645,51 @@
       #cert-table-wrap .pay-detail-row > td { display: block; }
       #cert-table-wrap .pagination { flex-wrap: wrap; }
     }
+    /* 财务统计 */
+    #panel-finance main { max-width:1440px; margin-inline:auto; color:#192f4c; }
+    .finance-heading { display:flex; gap:.8rem; align-items:center; justify-content:space-between; margin-bottom:.85rem; }
+    .finance-heading h1 { font-size:clamp(1.4rem,3vw,1.85rem); line-height:1.15; }
+    .finance-heading .btn-refresh, #panel-finance .filter-reset { min-height:42px; }
+    #panel-finance .filter-bar { padding:1rem; border:1px solid #dae4f0; box-shadow:none; margin-bottom:.9rem; }
+    #panel-finance .filter-label { color:#435773; font-weight:650; }
+    #panel-finance .filter-search { flex:2 1 17rem; order:-1; }
+    #panel-finance :is(.filter-input,.filter-select) { min-height:40px; }
+    .finance-overview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.75rem; margin-bottom:.75rem; }
+    .finance-metric { background:#fff; border:1px solid #dce6f2; border-top:3px solid #8fa9c7; border-radius:.7rem; padding:.85rem; min-width:0; }
+    .finance-metric[data-kind="recv"] { border-top-color:#286bba; }
+    .finance-metric[data-kind="lab"] { border-top-color:#18796e; }
+    .finance-metric[data-kind="info"] { border-top-color:#aa6716; }
+    .finance-metric h2 { font-size:.82rem; color:#425978; }
+    .finance-metric strong { display:block; margin:.25rem 0 .55rem; font-size:clamp(1.15rem,2.25vw,1.85rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .finance-metric dl div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.15rem .5rem; font-size:.78rem; margin-top:.2rem; }
+    .finance-metric dd { font-weight:650; font-variant-numeric:tabular-nums; }
+    .finance-scope { font-size:.82rem; color:#435773; margin:.5rem 0 .9rem; }
+    .finance-summaries, .finance-list { background:#fff; border:1px solid #dae4f0; border-radius:.7rem; margin-bottom:.8rem; padding:.75rem; }
+    .finance-summaries > summary, .finance-list > summary { cursor:pointer; font-weight:700; padding:.35rem .2rem; }
+    .finance-list > summary small { color:#4c627f; margin-left:.45rem; font-weight:500; }
+    .finance-list .fin-card-grid { margin:.7rem 0 0; }
+    #panel-finance .fin-card { box-shadow:none; border-color:#dae4f0; min-width:0; }
+    #panel-finance .fin-card-no { overflow-wrap:anywhere; }
+    #panel-finance .fin-card-amounts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+    #panel-finance .fin-amt-val { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    #panel-finance .fin-card-invoice summary { cursor:pointer; font-weight:650; }
+    #panel-finance .fin-card-actions button, .finance-more { min-height:40px; }
+    .finance-more { margin-top:.65rem; }
+    #panel-finance :focus-visible { outline:2px solid #216ab3; outline-offset:2px; }
+    @media(max-width:900px) {
+      body:has(#panel-finance.active) .tab-nav { overflow-x:auto; }
+      body:has(#panel-finance.active) .tab-btn { flex:0 0 auto; white-space:nowrap; }
+      .finance-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #panel-finance .fin-card-grid { grid-template-columns:minmax(0,1fr); }
+    }
+    @media(max-width:600px) {
+      #panel-finance .filter-bar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; padding:.7rem; }
+      #panel-finance .filter-group, #panel-finance :is(.filter-input,.filter-select) { width:100%; min-width:0; }
+      #panel-finance .filter-search, #panel-finance .filter-group:has(.filter-range) { grid-column:1/-1; }
+      #panel-finance :is(.filter-input,.filter-select) { font-size:1rem; }
+      #panel-finance .fin-card-amounts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .finance-metric { padding:.65rem; }
+    }
   </style>
 </head>
 <body>
@@ -1335,7 +1380,14 @@ function buildFinanceFilterBarHTML() {
     <div class="filter-group filter-search">
       <span class="filter-label">搜索</span>
       <input class="filter-input" id="fin-search" type="text"
-        placeholder="搜索订单编号、客户名称、项目名称…" oninput="renderFinance()">
+        placeholder="搜索订单编号、客户名称、项目名称…" oninput="scheduleFinanceRender()">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="fin-f-attention">查看范围</label>
+      <select class="filter-select" id="fin-f-attention" onchange="renderFinance()">
+        <option value="">全部订单</option><option value="receivable">有客户待收</option>
+        <option value="payable">有费用待付</option><option value="review">费用或付款待核对</option>
+      </select>
     </div>
     <button class="filter-reset" onclick="resetFilters('finance')" title="清空所有筛选条件">✕ 重置</button>
   </div>`;
@@ -1398,7 +1450,7 @@ function refreshFinanceFilterDropdowns() {
   if (!el) return;
   const cur = el.value;
   const records = SYSTEMS.cert.records || [];
-  const VALID = ['正式合同','检测中','证书申请中','已交付'];
+  const VALID = ['正式合同','检测中','证书申请中','已完成','已交付'];
   const names = [...new Set(records
     .filter(r => VALID.indexOf(r.status) !== -1 && r.client)
     .map(r => r.client))]
@@ -1428,7 +1480,7 @@ function resetFilters(sysKey) {
     ['fin-f-date-from','fin-f-date-to','fin-f-amount-min','fin-f-amount-max'].forEach(function(id) {
       var el = document.getElementById(id); if (el) el.value = '';
     });
-    ['fin-f-client','fin-f-client-pay-status','fin-f-lab-pay-status','fin-f-info-pay-status'].forEach(function(id) {
+    ['fin-f-client','fin-f-client-pay-status','fin-f-lab-pay-status','fin-f-info-pay-status','fin-f-attention'].forEach(function(id) {
       var el = document.getElementById(id); if (el) el.selectedIndex = 0;
     });
     var s = document.getElementById('fin-search'); if (s) s.value = '';
@@ -2063,6 +2115,7 @@ function today() { return new Date().toISOString().slice(0, 10); }
 // ════════════════════════════════════════════════════════════
 function switchTab(sysKey) {
   if (sysKey === 'finance') {
+    const entering = !document.getElementById('panel-finance').classList.contains('active');
     ['cert','lab','ledger','done','void','pending'].forEach(k => {
       document.getElementById('panel-' + k).classList.remove('active');
       document.getElementById('tab-btn-' + k).classList.remove('active');
@@ -2072,6 +2125,7 @@ function switchTab(sysKey) {
     document.getElementById('h-tab-title').textContent = '财务统计';
     if (!window._finBuilt) { buildFinancePanel(); window._finBuilt = true; }
     loadFinance();
+    if (entering) window.scrollTo(0, 0);
     return;
   }
   if (sysKey === 'ledger') {
@@ -2228,7 +2282,15 @@ Object.values(SYSTEMS).forEach(sys => {
 function buildFinancePanel() {
   document.getElementById('panel-finance').innerHTML = `
     <main>
-      <div class="stats stats-finance" id="fin-stats"></div>
+      <div class="finance-heading">
+        <h1>财务统计</h1>
+        <button class="btn-refresh" id="fin-refresh" type="button" onclick="refreshFinanceData()">刷新数据</button>
+      </div>
+      ${buildFinanceFilterBarHTML()}
+      <div class="finance-overview" id="fin-stats"></div>
+      <p class="finance-scope" id="fin-scope" role="status"></p>
+      <details class="finance-summaries" id="fin-summaries">
+        <summary>按客户和实验室查看合同额</summary>
       <!-- 客户合同额汇总 -->
       <div class="finance-section" id="fin-cust-header" style="display:none;">
         <span class="section-icon">👥</span>
@@ -2243,30 +2305,17 @@ function buildFinancePanel() {
         <span class="section-count" id="fin-lab-count"></span>
       </div>
       <div class="fin-summary-grid" id="fin-lab-grid"></div>
-      ${buildFinanceFilterBarHTML()}
-      <div class="controls">
-        <button class="btn-refresh" onclick="loadFinance()">↻ 刷新</button>
-      </div>
-      <!-- 未付清订单 -->
-      <div class="finance-section unpaid" id="fin-unpaid-header" style="display:none;">
-        <span class="section-icon">📋</span>
-        <span class="section-title">未付清订单</span>
-        <span class="section-count" id="fin-unpaid-count"></span>
-      </div>
-      <div class="stats stats-finance" id="fin-unpaid-stats"></div>
-      <div class="fin-card-grid" id="fin-unpaid-grid">
-        <div class="state-msg" style="grid-column:1/-1;"><span class="spinner"></span>加载中…</div>
-      </div>
-      <!-- 已付清订单 -->
-      <div class="finance-section paid" id="fin-paid-header" style="display:none;">
-        <span class="section-icon">✅</span>
-        <span class="section-title">已付清订单</span>
-        <span class="section-count" id="fin-paid-count"></span>
-      </div>
-      <div class="stats stats-finance" id="fin-paid-stats"></div>
-      <div class="fin-card-grid" id="fin-paid-grid">
-        <div class="state-msg" style="grid-column:1/-1;">—</div>
-      </div>
+      </details>
+      <details class="finance-list" id="fin-unpaid-header" open>
+        <summary>待结算或待核对 <small id="fin-unpaid-count"></small></summary>
+        <div class="fin-card-grid" id="fin-unpaid-grid"></div>
+        <button class="btn-refresh finance-more" id="fin-unpaid-more" type="button" hidden>显示更多</button>
+      </details>
+      <details class="finance-list" id="fin-paid-header">
+        <summary>已结算 <small id="fin-paid-count"></small></summary>
+        <div class="fin-card-grid" id="fin-paid-grid"></div>
+        <button class="btn-refresh finance-more" id="fin-paid-more" type="button" hidden>显示更多</button>
+      </details>
     </main>
     <!-- 财务编辑弹窗 -->
     <div class="modal-bg" id="fin-edit-modal" onclick="if(event.target===this)closeFinanceEditModal()">
@@ -2330,6 +2379,29 @@ function loadFinance() {
     debug('loadFinance ERROR: ' + err.message);
     console.error('loadFinance error:', err);
   });
+}
+
+let financeRenderTimer;
+let financeRefreshNote = '';
+function scheduleFinanceRender() {
+  clearTimeout(financeRenderTimer);
+  financeRenderTimer = setTimeout(renderFinance, 120);
+}
+
+async function refreshFinanceData() {
+  const button = document.getElementById('fin-refresh');
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = '刷新中…';
+  try {
+    const results = await Promise.all([loadData('cert'), loadData('lab')]);
+    financeRefreshNote = results.every(Boolean) ? '数据已刷新' : '刷新未完成，部分记录可能为上次读取结果';
+    refreshFinanceFilterDropdowns();
+    renderFinance();
+  } finally {
+    button.textContent = '刷新数据';
+    button.disabled = false;
+  }
 }
 
 function calcPayStatus(total, payments) {
@@ -2407,6 +2479,8 @@ function renderFinance() {
   var clientPay = (document.getElementById('fin-f-client-pay-status') || {}).value || '';
   var labPay    = (document.getElementById('fin-f-lab-pay-status') || {}).value || '';
   var infoPay   = (document.getElementById('fin-f-info-pay-status') || {}).value || '';
+  const attention = document.getElementById('fin-f-attention').value;
+  const needsReview = lab => lab.remaining === null || lab.status === '已付超出分包额';
 
   // 只统计正式合同及之后状态（排除暂时合同、已作废）
   var VALID_FINANCE_STATUS = ['正式合同','检测中','证书申请中','已完成','已交付'];
@@ -2418,6 +2492,9 @@ function renderFinance() {
     if (amtMin !== null && !isNaN(amtMin) && (r.contract || 0) < amtMin) return false;
     if (amtMax !== null && !isNaN(amtMax) && (r.contract || 0) > amtMax) return false;
     if (client && r.client !== client) return false;
+    if (attention === 'receivable' && calcPayStatus(r.contract, [r.clientPay1, r.clientPay2, r.clientPay3]).remaining <= 0) return false;
+    if (attention === 'payable' && !(labPayStatus(r).remaining > 0 || (r.infoFee || 0) > (r.infoFeeExpense || 0))) return false;
+    if (attention === 'review' && !needsReview(labPayStatus(r))) return false;
     if (clientPay) {
       var cp = calcPayStatus(r.contract, [r.clientPay1, r.clientPay2, r.clientPay3]);
       if (cp.status !== clientPay) return false;
@@ -2468,37 +2545,44 @@ function renderFinance() {
     return { r: r, client: client, lab: lab, infoFee: infoFee, profit: profit, infoFeePaid: infoFeePaid, infoFeeRemain: infoFeeRemain, labNames: labNames };
   });
 
-  // 拆分为已付清和未付清两组（客户已付清 = 已付清）
+  // 收款、实验室付款、信息费和待核对状态一起决定是否结算。
   var unpaidRows = [];
   var paidRows = [];
   rows.forEach(function(row) {
-    if (row.client.remaining <= 0 && (row.r.contract || 0) > 0) {
+    if (row.client.remaining <= 0 && row.lab.remaining === 0 && row.infoFeeRemain <= 0 && !needsReview(row.lab)) {
       paidRows.push(row);
     } else {
       unpaidRows.push(row);
     }
   });
+  unpaidRows.sort((a, b) => Number(needsReview(b.lab)) - Number(needsReview(a.lab)));
 
   // ── 顶部汇总统计（8 个核心指标） ──
   var statsEl = document.getElementById('fin-stats');
   if (statsEl) {
+    const metric = (kind, title, value, breakdown) => `<section class="finance-metric" data-kind="${kind}">
+      <h2>${title}</h2><strong>${fmtAmount(value)}</strong><dl>${breakdown.map(([label, amount]) =>
+        `<div><dt>${label}</dt><dd>${fmtAmount(amount)}</dd></div>`).join('')}</dl></section>`;
     statsEl.innerHTML =
-      '<div class="stat-card"><div class="num">' + fmtAmount(totalContract) + '</div><div class="lbl">合同总额</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:#16a34a;">' + fmtAmount(totalClientPaid) + '</div><div class="lbl">客户已付</div></div>' +
-      '<div class="stat-card warn"><div class="num">' + fmtAmount(totalClientRemain) + '</div><div class="lbl">客户待付</div></div>' +
-      '<div class="stat-card"><div class="num">' + fmtAmount(totalLab) + '</div><div class="lbl">' + (unknownLabCount ? '已确认实验室额小计' : '实验室总额') + '</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:#16a34a;">' + fmtAmount(totalLabPaid) + '</div><div class="lbl">实验室已付</div></div>' +
-      '<div class="stat-card warn"><div class="num">' + fmtAmount(totalLabRemain) + '</div><div class="lbl">' + (unknownLabCount ? '已确认实验室待付小计' : '实验室待付') + '</div></div>' +
-      '<div class="stat-card"><div class="num">' + fmtAmount(totalInfoFee) + '</div><div class="lbl">信息费总额</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:#16a34a;">' + fmtAmount(totalInfoFeePaid) + '</div><div class="lbl">信息费已付</div></div>' +
-      '<div class="stat-card warn"><div class="num">' + fmtAmount(totalInfoFeeRemain) + '</div><div class="lbl">信息费待付</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:' + (totalProfit >= 0 ? '#065f46' : '#dc2626') + ';">' + fmtAmount(totalProfit) + '</div><div class="lbl">' + (unknownLabCount ? '已确认利润小计' : '利润总额') + '</div></div>';
+      metric('recv', '客户待收', totalClientRemain, [['合同额', totalContract], ['已收', totalClientPaid]]) +
+      metric('lab', unknownLabCount ? '实验室待付（已确认）' : '实验室待付', totalLabRemain,
+        [[unknownLabCount ? '已确认分包额' : '分包额', totalLab], [unknownLabCount ? '账面已付（含待核对）' : '账面已付', totalLabPaid]]) +
+      metric('info', '信息费待付', totalInfoFeeRemain, [['信息费合计', totalInfoFee], ['已支出', totalInfoFeePaid]]) +
+      metric('profit', unknownLabCount ? '已确认利润小计' : '利润合计', totalProfit, []);
   }
+  const reviewCount = rows.filter(row => needsReview(row.lab)).length;
+  document.getElementById('fin-scope').textContent = [
+    `当前筛选 ${rows.length} 单`,
+    reviewCount ? `${reviewCount} 单费用或付款待核对` : '',
+    unknownLabCount ? `${unknownLabCount} 单费用未确认，未计入已确认分包额、利润及待付` : '',
+    reviewCount ? '待付逐单计算，各订单之间不抵扣' : '',
+    financeRefreshNote,
+  ].filter(Boolean).join(' · ');
 
   // ── 客户合同额汇总（按客户分组，降序排列） ──
-  var custMap = {};
+  var custMap = Object.create(null);
   filtered.forEach(function(r) {
-    var c = r.client;
+    var c = r.client || '未填写客户';
     if (!custMap[c]) custMap[c] = 0;
     custMap[c] += (r.contract || 0);
   });
@@ -2519,15 +2603,13 @@ function renderFinance() {
   }
 
   // ── 实验室合同额汇总（按实验室名称分组，降序排列） ──
-  var labRecords = SYSTEMS.lab.records || [];
   var labMap = Object.create(null);
-  labRecords.forEach(function(r) {
-    if (r.status === '已作废') return;
-    const cents = moneyCents(r.contract);
-    if (cents === null) return;
-    var name = r.client;
-    if (!labMap[name]) labMap[name] = 0;
-    labMap[name] += cents;
+  filtered.forEach(function(order) {
+    if (order.labFee === null) return;
+    subcontractCost(order).active.forEach(entry => {
+      const name = entry.client || '未填写实验室';
+      labMap[name] = (labMap[name] || 0) + moneyCents(entry.contract);
+    });
   });
   var labEntries = Object.keys(labMap).map(function(k) { return [k, labMap[k] / 100]; });
   labEntries.sort(function(a, b) { return b[1] - a[1]; });
@@ -2545,16 +2627,7 @@ function renderFinance() {
     labGrid.innerHTML = '';
   }
 
-  // ── 空数据 ──
-  if (filtered.length === 0) {
-    document.getElementById('fin-unpaid-grid').innerHTML = '<div class="state-msg" style="grid-column:1/-1;">暂无数据</div>';
-    document.getElementById('fin-unpaid-stats').innerHTML = '';
-    document.getElementById('fin-unpaid-header').style.display = 'none';
-    document.getElementById('fin-paid-grid').innerHTML = '<div class="state-msg" style="grid-column:1/-1;">—</div>';
-    document.getElementById('fin-paid-stats').innerHTML = '';
-    document.getElementById('fin-paid-header').style.display = 'none';
-    return;
-  }
+  document.getElementById('fin-summaries').hidden = custEntries.length === 0 && labEntries.length === 0;
 
   // ── 辅助函数：渲染卡片 ──
   function renderCard(row) {
@@ -2576,8 +2649,8 @@ function renderFinance() {
     return '<div class="fin-card">' +
       // Header: 订单编号 + 客户付款状态
       '<div class="fin-card-header">' +
-        '<span class="fin-card-no">' + (r.no || '—') + '</span>' +
-        '<span class="badge ' + c.cls + '">' + c.status + '</span>' +
+        '<span class="fin-card-no">' + escHtml(r.no || '—') + '</span>' +
+        (needsReview(l) ? '<span class="badge s-暂时合同">待核对</span>' : '') +
       '</div>' +
       '<div class="fin-card-body">' +
         // 客户名称 + 项目名称
@@ -2592,6 +2665,7 @@ function renderFinance() {
         '<div class="fin-card-amounts">' +
           '<span class="fin-amt-item"><span class="fin-amt-val">' + fmtAmount(r.contract) + '</span><span class="fin-amt-lbl">合同额</span></span>' +
           '<span class="fin-amt-item"><span class="fin-amt-val">' + fmtAmount(row.infoFee) + '</span><span class="fin-amt-lbl">信息费</span></span>' +
+          '<span class="fin-amt-item"><span class="fin-amt-val">' + fmtAmount(r.labFee) + '</span><span class="fin-amt-lbl">实验室费用</span></span>' +
           '<span class="fin-amt-item"><span class="fin-amt-val" style="color:' + (row.profit >= 0 ? '#065f46' : '#dc2626') + ';">' + fmtAmount(row.profit) + '</span><span class="fin-amt-lbl">利润</span></span>' +
         '</div>' +
         // 客户付款
@@ -2599,8 +2673,8 @@ function renderFinance() {
           '<div class="fin-pay-label">👤 客户付款</div>' +
           '<div class="fin-pay-bar"><div class="fin-pay-bar-fill ' + clientBarCls + '" style="width:' + Math.min(clientPct, 100) + '%"></div></div>' +
           '<div class="fin-pay-detail">' +
-            '<span class="fin-pay-amount">已付 ' + fmtAmount(c.paid) + '</span>' +
-            '<span class="' + crCls + '">待付 ' + (c.remaining > 0 ? fmtAmount(c.remaining) : '¥0') + '</span>' +
+            '<span class="fin-pay-amount">已收 ' + fmtAmount(c.paid) + '</span>' +
+            '<span class="' + crCls + '">待收 ' + fmtAmount(c.remaining) + '</span>' +
             '<span class="badge ' + c.cls + '">' + c.status + '</span>' +
           '</div>' +
         '</div>' +
@@ -2626,85 +2700,49 @@ function renderFinance() {
           '</div>' +
         '</div>' +
         // 发票信息
-        '<div class="fin-card-invoice">' +
-          '<div class="fin-invoice-title">🧾 发票完成情况</div>' +
+        '<details class="fin-card-invoice">' +
+          '<summary class="fin-invoice-title">发票完成情况</summary>' +
           '<div class="fin-invoice-grid">' +
             renderInvoiceProgress('客户', r.clientInvoice, r.contract) +
             (r.labFee === null ? '<div class="lab-cost-source">实验室发票进度待分包金额确认</div>' : renderInvoiceProgress('实验室', r.labInvoice, r.labFee)) +
             renderInvoiceProgress('信息费', r.infoFeeInvoice, r.infoFee) +
           '</div>' +
-        '</div>' +
+        '</details>' +
       '</div>' +
       '<div class="fin-card-actions">' +
-        '<button class="btn-act btn-act-next" onclick="openFinanceEditModal(\'' + r.id + '\')">编辑</button>' +
+        '<button class="btn-act btn-act-next" data-record-id="' + escHtml(r.id) + '" onclick="openFinanceEditModal(this.dataset.recordId)">编辑财务</button>' +
       '</div>' +
       '</div>';
   }
 
-  // ── 辅助函数：计算分组统计 ──
-  function calcGroupStats(groupRows) {
-    var s = { contract:0, infoFee:0, profit:0, clientPaid:0, clientRemain:0, lab:0, labPaid:0, labRemain:0, infoFeePaid:0, infoFeeRemain:0, unknownLabCount:0 };
-    groupRows.forEach(function(row) {
-      s.contract    += (row.r.contract || 0);
-      s.infoFee     += (row.infoFee || 0);
-      s.profit      += (row.profit || 0);
-      if (row.profit === null) s.unknownLabCount++;
-      s.clientPaid  += (row.client.paid || 0);
-      s.clientRemain += (row.client.remaining || 0);
-      s.lab         += (row.r.labFee || 0);
-      s.labPaid     += (row.lab.paid || 0);
-      s.labRemain   += (row.lab.remaining || 0);
-      s.infoFeePaid += (row.infoFeePaid || 0);
-      s.infoFeeRemain += (row.infoFeeRemain || 0);
-    });
-    return s;
+  function renderOrderGroup(key, orders, emptyText) {
+    const section = document.getElementById('fin-' + key + '-header');
+    const grid = document.getElementById('fin-' + key + '-grid');
+    const more = document.getElementById('fin-' + key + '-more');
+    document.getElementById('fin-' + key + '-count').textContent = orders.length + ' 单';
+    grid.replaceChildren();
+    more.hidden = true;
+    let shown = 0;
+    const appendPage = () => {
+      if (!orders.length) {
+        grid.innerHTML = '<div class="state-msg" style="grid-column:1/-1;">' + emptyText + '</div>';
+        return;
+      }
+      const page = orders.slice(shown, shown + 12);
+      grid.insertAdjacentHTML('beforeend', page.map(renderCard).join(''));
+      shown += page.length;
+      more.hidden = shown >= orders.length;
+      more.textContent = '显示更多（已显示 ' + shown + ' / ' + orders.length + '）';
+    };
+    more.onclick = appendPage;
+    section.ontoggle = () => {
+      if (section.open && !grid.childElementCount) appendPage();
+    };
+    if (section.open) appendPage();
   }
 
-  function renderGroupStats(elId, s) {
-    var el = document.getElementById(elId);
-    if (!el) return;
-    el.innerHTML =
-      '<div class="stat-card"><div class="num">' + fmtAmount(s.contract) + '</div><div class="lbl">合同额</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:#16a34a;">' + fmtAmount(s.clientPaid) + '</div><div class="lbl">客户已付</div></div>' +
-      '<div class="stat-card warn"><div class="num">' + fmtAmount(s.clientRemain) + '</div><div class="lbl">客户待付</div></div>' +
-      '<div class="stat-card"><div class="num">' + fmtAmount(s.lab) + '</div><div class="lbl">' + (s.unknownLabCount ? '已确认实验室额小计' : '实验室额') + '</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:#16a34a;">' + fmtAmount(s.labPaid) + '</div><div class="lbl">实验室已付</div></div>' +
-      '<div class="stat-card warn"><div class="num">' + fmtAmount(s.labRemain) + '</div><div class="lbl">' + (s.unknownLabCount ? '已确认实验室待付小计' : '实验室待付') + '</div></div>' +
-      '<div class="stat-card"><div class="num">' + fmtAmount(s.infoFee) + '</div><div class="lbl">信息费</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:#16a34a;">' + fmtAmount(s.infoFeePaid) + '</div><div class="lbl">信息费已付</div></div>' +
-      '<div class="stat-card warn"><div class="num">' + fmtAmount(s.infoFeeRemain) + '</div><div class="lbl">信息费待付</div></div>' +
-      '<div class="stat-card"><div class="num" style="color:' + (s.profit >= 0 ? '#065f46' : '#dc2626') + ';">' + fmtAmount(s.profit) + '</div><div class="lbl">' + (s.unknownLabCount ? '已确认利润小计' : '利润') + '</div></div>';
-  }
-
-  // ── 渲染未付清订单 ──
-  var unpaidStats = calcGroupStats(unpaidRows);
-  var unpaidHeader = document.getElementById('fin-unpaid-header');
-  var unpaidCount = document.getElementById('fin-unpaid-count');
-  if (unpaidRows.length > 0) {
-    unpaidHeader.style.display = 'flex';
-    unpaidCount.textContent = '(' + unpaidRows.length + ' 条)';
-    renderGroupStats('fin-unpaid-stats', unpaidStats);
-    document.getElementById('fin-unpaid-grid').innerHTML = unpaidRows.map(renderCard).join('');
-  } else {
-    unpaidHeader.style.display = 'none';
-    document.getElementById('fin-unpaid-stats').innerHTML = '';
-    document.getElementById('fin-unpaid-grid').innerHTML = '<div class="state-msg" style="grid-column:1/-1;">全部已付清 ✅</div>';
-  }
-
-  // ── 渲染已付清订单 ──
-  var paidStats = calcGroupStats(paidRows);
-  var paidHeader = document.getElementById('fin-paid-header');
-  var paidCount = document.getElementById('fin-paid-count');
-  if (paidRows.length > 0) {
-    paidHeader.style.display = 'flex';
-    paidCount.textContent = '(' + paidRows.length + ' 条)';
-    renderGroupStats('fin-paid-stats', paidStats);
-    document.getElementById('fin-paid-grid').innerHTML = paidRows.map(renderCard).join('');
-  } else {
-    paidHeader.style.display = 'none';
-    document.getElementById('fin-paid-stats').innerHTML = '';
-    document.getElementById('fin-paid-grid').innerHTML = '<div class="state-msg" style="grid-column:1/-1;">暂无已付清订单</div>';
-  }
+  renderOrderGroup('unpaid', unpaidRows, '当前筛选下没有待结算或待核对订单');
+  renderOrderGroup('paid', paidRows, '当前筛选下没有已结算订单');
 }
 
 function openFinanceEditModal(id) {
@@ -2780,9 +2818,6 @@ async function saveFinanceEditModal() {
     v = readNum('fin-em-lab-inv');     if (v !== null) { fields[sys.F.labInvoice] = v; localUpdates.labInvoice = v; }
     v = readNum('fin-em-info-inv');    if (v !== null) { fields[sys.F.infoFeeInvoice] = v; localUpdates.infoFeeInvoice = v; }
     v = readNum('fin-em-info-expense'); if (v !== null) { fields[sys.F.infoFeeExpense] = v; localUpdates.infoFeeExpense = v; }
-
-    console.log('saveFinanceEditModal: fields=', JSON.stringify(fields));
-    console.log('saveFinanceEditModal: localUpdates=', JSON.stringify(localUpdates));
 
     await updateRecord(sys.apiUrl, recordId, fields);
     updateSubmitted = true;
