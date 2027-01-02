@@ -1765,12 +1765,7 @@ document.getElementById('lab-cost-form').addEventListener('submit', async event 
     if (!loaded || !verified || moneyCents(verified.contract) !== cents) {
       throw new Error('更新已提交，但回读尚未确认。请关闭窗口并刷新核对，避免重复提交。');
     }
-    const input = document.getElementById('cert-ei-lab-fee');
-    if (input && SYSTEMS.cert.editingId === labCostOrder.id && subcontractCost(labCostOrder).derived) {
-      input.value = subcontractCost(labCostOrder).amount;
-      input.readOnly = true;
-      input.nextElementSibling.textContent = subcontractSource(labCostOrder);
-    }
+    refreshLabCostInputs(labCostOrder);
     labCostDialog.close();
   } catch (error) {
     showLabCostError(error.message);
@@ -1780,6 +1775,25 @@ document.getElementById('lab-cost-form').addEventListener('submit', async event 
     labCostSave.textContent = '保存分包金额';
   }
 });
+
+function refreshLabCostInputs(order) {
+  const cost = subcontractCost(order);
+  if (!cost.derived) return;
+  const editInputs = [
+    ['cert-ei-lab-fee', SYSTEMS.cert.editingId],
+    ['done-ei-lab-fee', doneEditingSysKey === 'cert' ? doneEditingId : null],
+    ['fin-em-lab-fee', _financeEditId],
+  ];
+  for (const [inputId, editingId] of editInputs) {
+    const input = document.getElementById(inputId);
+    if (!input || editingId !== order.id) continue;
+    input.value = cost.amount;
+    input.readOnly = true;
+    input.title = subcontractSource(order);
+    const source = input.nextElementSibling;
+    if (source?.classList.contains('lab-cost-source')) source.textContent = subcontractSource(order);
+  }
+}
 
 function openModal(sysKey) {
   const sys = SYSTEMS[sysKey];
@@ -2264,7 +2278,7 @@ function buildFinancePanel() {
         <div class="form-row-3">
           <div class="mfg"><label>合同额（元）</label><input id="fin-em-contract" type="number" min="0" step="0.01"></div>
           <div class="mfg"><label>信息费（元）</label><input id="fin-em-info-fee" type="number" min="0" step="0.01"></div>
-          <div class="mfg"><label>实验室额（元）</label><input id="fin-em-lab-fee" type="number" min="0" step="0.01"></div>
+          <div class="mfg"><label for="fin-em-lab-fee">实验室费用（元）</label><input id="fin-em-lab-fee" type="number" min="0" step="0.01"><small id="fin-lab-fee-source" class="lab-cost-source"></small><div id="fin-lab-cost-action"></div></div>
         </div>
         <div class="form-row" style="margin-top:0.6rem;">
           <div class="mfg"><label>认证类型</label><input id="fin-em-tag" type="text" placeholder="如 CE、UN38.3…"></div>
@@ -2587,7 +2601,7 @@ function renderFinance() {
         // 实验室付款
         '<div class="fin-pay-section">' +
           '<div class="fin-pay-label">🔬 实验室付款（订单合计）' + (labNames.length > 0 ? ' <span class="fin-lab-name">' + escHtml(labNames.join(' / ')) + '</span>' : '') + '</div>' +
-          '<small class="lab-cost-source">' + subcontractSource(r) + '</small>' + renderSubcontractTrace(r) +
+          '<small class="lab-cost-source">' + subcontractSource(r) + '</small>' + labCostAction(r) + renderSubcontractTrace(r) +
           '<div class="fin-pay-bar"><div class="fin-pay-bar-fill ' + labBarCls + '" style="width:' + Math.min(labPct, 100) + '%"></div></div>' +
           '<div class="fin-pay-detail">' +
             '<span class="fin-pay-amount">已付 ' + fmtAmount(l.paid) + '</span>' +
@@ -2695,8 +2709,10 @@ function openFinanceEditModal(id) {
   document.getElementById('fin-em-contract').value = rec.contract ?? '';
   document.getElementById('fin-em-info-fee').value = rec.infoFee ?? '';
   document.getElementById('fin-em-lab-fee').value = rec.labFee ?? '';
-  document.getElementById('fin-em-lab-fee').readOnly = subcontractCost(rec).derived;
+  document.getElementById('fin-em-lab-fee').readOnly = subcontractCost(rec).derived || !subcontractReady;
   document.getElementById('fin-em-lab-fee').title = subcontractSource(rec);
+  document.getElementById('fin-lab-fee-source').textContent = subcontractSource(rec);
+  document.getElementById('fin-lab-cost-action').innerHTML = labCostAction(rec);
   document.getElementById('fin-em-cp1').value = rec.clientPay1 ?? '';
   document.getElementById('fin-em-cp2').value = rec.clientPay2 ?? '';
   document.getElementById('fin-em-cp3').value = rec.clientPay3 ?? '';
@@ -2747,7 +2763,7 @@ async function saveFinanceEditModal() {
     var v;
     v = readNum('fin-em-contract');    if (v !== null) { fields[sys.F.contract] = v; localUpdates.contract = v; }
     v = readNum('fin-em-info-fee');    if (v !== null) { fields[sys.F.infoFee] = v; localUpdates.infoFee = v; }
-    if (!subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
+    if (subcontractReady && !document.getElementById('fin-em-lab-fee').readOnly && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
       v = readNum('fin-em-lab-fee'); if (v !== null) { fields[sys.F.labFee] = v; localUpdates.labFee = v; }
     }
     v = readNum('fin-em-cp1');         if (v !== null) { fields[sys.F.clientPay1] = v; localUpdates.clientPay1 = v; }
@@ -3180,7 +3196,7 @@ function renderDoneFiltered() {
             + '<td><select class="cell-input" id="done-ei-tag"><option value="">请选择</option>' + tagOpts + '</select></td>'
             + '<td><input class="cell-input" id="done-ei-contract" type="number" min="0" step="0.01" value="' + (r.contract ?? '') + '"></td>'
             + '<td><input class="cell-input" id="done-ei-info-fee" type="number" min="0" step="0.01" value="' + (r.infoFee ?? '') + '"></td>'
-            + '<td><input class="cell-input" id="done-ei-lab-fee" type="number" min="0" step="0.01" value="' + (r.labFee ?? '') + '" ' + (subcontractCost(r).derived ? 'readonly' : '') + '><small class="lab-cost-source">' + subcontractSource(r) + '</small></td>'
+            + '<td><input class="cell-input" id="done-ei-lab-fee" aria-label="实验室费用" type="number" min="0" step="0.01" value="' + (r.labFee ?? '') + '" ' + (subcontractCost(r).derived || !subcontractReady ? 'readonly' : '') + '><small class="lab-cost-source">' + subcontractSource(r) + '</small>' + labCostAction(r) + '</td>'
             + '<td>' + fmtProfit(r.contract, r.infoFee, r.labFee) + '</td>'
             + '<td><input class="cell-input" id="done-ei-start" type="date" value="' + r.start + '"></td>'
             + '<td><input class="cell-input" id="done-ei-end" type="date" value="' + r.endFmt + '"></td>'
@@ -3199,7 +3215,7 @@ function renderDoneFiltered() {
           + '<td>' + (r.tag ? '<span class="cert-tag">' + r.tag + '</span>' : '—') + '</td>'
           + '<td class="amount-cell">' + fmtAmount(r.contract) + '</td>'
           + '<td class="amount-cell">' + fmtAmount(r.infoFee) + '</td>'
-          + '<td class="amount-cell">' + fmtAmount(r.labFee) + '<small class="lab-cost-source">' + subcontractSource(r) + '</small></td>'
+          + '<td class="amount-cell">' + fmtAmount(r.labFee) + '<small class="lab-cost-source">' + subcontractSource(r) + '</small>' + labCostAction(r) + '</td>'
           + '<td>' + fmtProfit(r.contract, r.infoFee, r.labFee) + '</td>'
           + '<td>' + (r.start || '—') + '</td>'
           + '<td>' + (r.endFmt || '—') + '</td>'
@@ -3358,9 +3374,10 @@ async function saveDoneEdit(sysKey, recordId) {
     }
 
     var labFeeEl = document.getElementById('done-ei-lab-fee');
-    if (labFeeEl && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
-      var labFee = parseFloat(labFeeEl.value);
-      if (!isNaN(labFee)) fields[sys.F.labFee] = labFee;
+    if (labFeeEl && subcontractReady && !labFeeEl.readOnly && !subcontractCost(sys.records.find(record => record.id === recordId)).derived) {
+      const cents = moneyCents(labFeeEl.value);
+      if (labFeeEl.validity.badInput || (labFeeEl.value && cents === null)) throw new Error('实验室费用须为非负金额，最多两位小数。');
+      if (cents !== null) fields[sys.F.labFee] = cents / 100;
     }
 
     var start = document.getElementById('done-ei-start').value;
